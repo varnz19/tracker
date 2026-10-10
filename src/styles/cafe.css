@@ -1,0 +1,282 @@
+/* ====================================================================
+   PIXEL CAFÉ SCENE STYLES
+   ==================================================================== */
+
+.cafe-scene-wrapper {
+  background: #FFF;
+  border: 3px solid var(--border-pixel);
+  border-radius: var(--radius-pixel-card);
+  box-shadow: var(--shadow-pixel);
+  overflow: hidden;
+  margin-bottom: 24px;
+  position: relative;
+}
+
+/* Dialogue Speech Bubble */
+.cafe-dialogue-bar {
+  background: var(--color-cream-light);
+  border-bottom: 2px dashed var(--border-soft);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cafe-speech-bubble {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-espresso-brown);
+}
+
+.speech-speaker-badge {
+  font-family: var(--font-pixel-heading);
+  font-size: 11px;
+  background: var(--color-strawberry-soft);
+  color: #B23A48;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-pixel);
+  white-space: nowrap;
+}
+
+.cafe-stage {
+  height: 380px;
+  position: relative;
+  background: linear-gradient(180deg, #FDF0E2 0%, #F5DEC7 60%, #E7C6A5 100%);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Background Wall & Wood Parquet Floor */
+.cafe-back-wall {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 220px;
+  background: repeating-linear-gradient(
+    90deg,
+    #FDF3E7 0px,
+    #FDF3E7 38px,
+    #F6E2CD 40px
+  );
+  border-bottom: 4px solid var(--border-pixel);
+}
+
+.cafe-wood-floor {
+  position: absolute;
+  top: 220px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    #C59265 0px,
+    #C59265 24px,
+    #BA8354 26px
+  );
+  box-shadow: inset 0 6px 12px rgba(44, 26, 13, 0.15);
+}
+
+/* Sunlight / Time of day window */
+.cafe-window {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140px;
+  height: 110px;
+  background: linear-gradient(180deg, #A0C4FF 0%, #BDB2FF 60%, #FFC6FF 100%);
+  border: 4px solid var(--border-pixel);
+  border-radius: 60px 60px 4px 4px;
+  box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.6), var(--shadow-pixel-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.window-sun {
+  width: 32px;
+  height: 32px;
+  background: #FFE66D;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #FFE66D;
+}
+
+.window-frame-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.window-frame-lines::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--border-pixel);
+}
+.window-frame-lines::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--border-pixel);
+}
+
+/* Fairy Lights Garland */
+.fairy-lights-garland {
+  position: absolute;
+  top: 4px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+}
+
+.fairy-light-bulb {
+  width: 8px;
+  height: 10px;
+  border-radius: 50%;
+  background: #FFD166;
+  box-shadow: 0 0 6px #FFD166;
+  animation: bulbFlicker 3s infinite alternate;
+}
+
+.fairy-light-bulb:nth-child(2n) {
+  background: #FF85A1;
+  box-shadow: 0 0 6px #FF85A1;
+  animation-delay: 0.5s;
+}
+
+.fairy-light-bulb:nth-child(3n) {
+  background: #9BF6FF;
+  box-shadow: 0 0 6px #9BF6FF;
+  animation-delay: 1.2s;
+}
+
+@keyframes bulbFlicker {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+/* Placed Furniture Elements */
+.decor-object-container {
+  position: absolute;
+  pointer-events: auto;
+  transition: transform 0.2s ease;
+}
+
+.decor-object-container:hover {
+  transform: scale(1.04);
+}
+
+/* Animated Cats Wandering on Floor */
+.wandering-cat-wrapper {
+  position: absolute;
+  transition: left 1.8s linear, top 1.8s linear;
+  cursor: pointer;
+  z-index: 10;
+  user-select: none;
+}
+
+.cat-nametag {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #FFF;
+  border: 1px solid var(--border-pixel);
+  box-shadow: 1px 1px 0px var(--border-pixel);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-family: var(--font-pixel-heading);
+  font-size: 9px;
+  color: var(--color-espresso-brown);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cat-click-feedback {
+  position: absolute;
+  top: -38px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel-heading);
+  font-size: 11px;
+  color: var(--color-strawberry-pink);
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--border-pixel);
+  border-radius: 8px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  animation: heartBurst 1.2s ease-out forwards;
+  pointer-events: none;
+}
+
+/* Quick Summary Ribbon below Stage */
+.cafe-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--color-cream-light);
+  border-top: 2px dashed var(--border-soft);
+}
+
+.summary-strip-card {
+  background: #FFF;
+  border: 2px solid var(--border-pixel);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-pixel-sm);
+}
+
+.summary-strip-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border-pixel);
+}
+
+.summary-strip-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-strip-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.summary-strip-val {
+  font-family: var(--font-pixel-heading);
+  font-size: 14px;
+  color: var(--color-espresso-brown);
+}
+
+@media (max-width: 900px) {
+  .cafe-summary-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .cafe-stage {
+    height: 300px;
+  }
+}

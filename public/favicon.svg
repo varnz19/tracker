@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" shape-rendering="crispEdges">
+  <!-- Cozy Pixel Cat Icon -->
+  <rect width="32" height="32" fill="#FDF8F0" rx="6"/>
+  <!-- Ears -->
+  <rect x="6" y="8" width="5" height="5" fill="#4A2E18"/>
+  <rect x="21" y="8" width="5" height="5" fill="#4A2E18"/>
+  <rect x="7" y="9" width="3" height="3" fill="#E68385"/>
+  <rect x="22" y="9" width="3" height="3" fill="#E68385"/>
+  <!-- Head -->
+  <rect x="5" y="11" width="22" height="15" fill="#D4A373"/>
+  <rect x="7" y="13" width="18" height="12" fill="#F3E9DD"/>
+  <!-- Eyes -->
+  <rect x="9" y="16" width="3" height="4" fill="#2C1A0D"/>
+  <rect x="9" y="16" width="1" height="2" fill="#FFFFFF"/>
+  <rect x="20" y="16" width="3" height="4" fill="#2C1A0D"/>
+  <rect x="20" y="16" width="1" height="2" fill="#FFFFFF"/>
+  <!-- Nose & Mouth -->
+  <rect x="15" y="19" width="2" height="2" fill="#E68385"/>
+  <rect x="13" y="21" width="2" height="1" fill="#4A2E18"/>
+  <rect x="17" y="21" width="2" height="1" fill="#4A2E18"/>
+  <!-- Blush -->
+  <rect x="7" y="19" width="2" height="2" fill="#F7CAD0" opacity="0.8"/>
+  <rect x="23" y="19" width="2" height="2" fill="#F7CAD0" opacity="0.8"/>
+  <!-- Heart above -->
+  <rect x="14" y="3" width="4" height="2" fill="#E68385"/>
+  <rect x="13" y="2" width="2" height="2" fill="#E68385"/>
+  <rect x="17" y="2" width="2" height="2" fill="#E68385"/>
+  <rect x="15" y="5" width="2" height="1" fill="#E68385"/>
+</svg>

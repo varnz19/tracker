@@ -1,0 +1,135 @@
+/* ====================================================================
+   CAT WARDROBE & CUSTOMIZATION STYLES
+   ==================================================================== */
+
+.wardrobe-layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+}
+
+.cat-stage-pedestal {
+  background: radial-gradient(circle, #FFF7ED 0%, #FDF0E2 80%);
+  border: 3px solid var(--border-pixel);
+  border-radius: var(--radius-pixel-card);
+  box-shadow: var(--shadow-pixel);
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+}
+
+.pedestal-ring {
+  width: 140px;
+  height: 24px;
+  background: #E6D2BD;
+  border: 2px solid var(--border-pixel);
+  border-radius: 50%;
+  margin-top: -12px;
+  box-shadow: 0 4px 0 rgba(74, 46, 24, 0.1);
+}
+
+.cat-info-tag {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.cat-name-heading {
+  font-family: var(--font-pixel-heading);
+  font-size: 20px;
+  color: var(--color-espresso-brown);
+}
+
+.cat-level-badge {
+  font-family: var(--font-pixel-badge);
+  font-size: 11px;
+  background: var(--color-amber-gold);
+  color: #FFF;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-pixel);
+}
+
+/* Category Tabs for Wardrobe */
+.wardrobe-tabs-row {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px dashed var(--border-soft);
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+
+.wardrobe-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px;
+}
+
+.wardrobe-item-card {
+  background: #FFF;
+  border: 2px solid var(--border-pixel);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  position: relative;
+  transition: all 0.15s ease;
+}
+
+.wardrobe-item-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-pixel-sm);
+}
+
+.wardrobe-item-card.equipped {
+  border-color: var(--color-strawberry-pink);
+  background: #FFF5F5;
+  box-shadow: var(--shadow-pixel-sm);
+}
+
+.item-equipped-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  background: var(--color-strawberry-pink);
+  color: #FFF;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.wardrobe-color-palette {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.color-swatch-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 2px solid var(--border-pixel);
+  transition: transform 0.1s ease;
+}
+
+.color-swatch-btn.active {
+  transform: scale(1.15);
+  box-shadow: var(--shadow-pixel-sm);
+}
+
+@media (max-width: 900px) {
+  .wardrobe-layout {
+    grid-template-columns: 1fr;
+  }
+}

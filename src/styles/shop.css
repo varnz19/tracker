@@ -1,0 +1,89 @@
+/* ====================================================================
+   SHOP & ACHIEVEMENTS STYLES
+   ==================================================================== */
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 18px;
+}
+
+.shop-item-card {
+  background: #FFF;
+  border: 2px solid var(--border-pixel);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  box-shadow: var(--shadow-pixel-sm);
+  position: relative;
+  transition: transform 0.15s ease;
+}
+
+.shop-item-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-pixel);
+}
+
+.item-rarity-pill {
+  font-family: var(--font-pixel-heading);
+  font-size: 9px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-pixel);
+  text-transform: uppercase;
+}
+
+.rarity-common { background: #E9ECEF; color: #495057; }
+.rarity-rare { background: #E0F2FE; color: #0284C7; }
+.rarity-epic { background: #F3E8FF; color: #9333EA; }
+.rarity-legendary { background: #FEF3C7; color: #D97706; }
+
+.shop-cost-tag {
+  font-family: var(--font-pixel-badge);
+  font-size: 12px;
+  color: var(--color-amber-gold);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Achievements Section */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.achievement-card {
+  background: #FFF;
+  border: 2px solid var(--border-pixel);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-shadow: var(--shadow-pixel-sm);
+  transition: all 0.15s ease;
+}
+
+.achievement-card.locked {
+  opacity: 0.6;
+  filter: grayscale(80%);
+}
+
+.achievement-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid var(--border-pixel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FEF3C7;
+  color: #D97706;
+  flex-shrink: 0;
+}
