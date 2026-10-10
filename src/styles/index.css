@@ -91,107 +91,95 @@ input, select, textarea {
   line-height: 1.2;
 }
 
-/* App Container Layout */
+/* App Container Layout - Full Width Clean Layout */
 .app-layout {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
   position: relative;
   background: radial-gradient(circle at 10% 20%, #FFFDF9 0%, var(--color-cream-base) 90%);
 }
 
-/* Sidebar Navigation */
-.sidebar {
-  width: 260px;
-  background: var(--color-cream-light);
-  border-right: 3px solid var(--border-pixel);
+/* Bottom Navigation Dock */
+.bottom-dock-wrapper {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 20px 16px;
-  flex-shrink: 0;
-  box-shadow: 2px 0 0 rgba(74, 46, 24, 0.05);
-  z-index: 20;
+  align-items: center;
+  max-width: 95vw;
 }
 
-.sidebar-brand {
+.bottom-dock-bar {
+  background: rgba(253, 248, 240, 0.94);
+  backdrop-filter: blur(12px);
+  border: 3px solid var(--border-pixel);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(74, 46, 24, 0.16), var(--shadow-pixel);
+  padding: 6px 12px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 10px 18px 10px;
-  border-bottom: 2px dashed var(--border-soft);
+  gap: 6px;
 }
 
-.sidebar-logo-icon {
-  width: 42px;
-  height: 42px;
+.dock-item-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  color: var(--text-muted);
+  transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-width: 60px;
+  border: 2px solid transparent;
+}
+
+.dock-item-btn:hover {
+  transform: translateY(-4px) scale(1.05);
+  color: var(--text-main);
+  background: rgba(241, 228, 212, 0.6);
+}
+
+.dock-item-btn.active {
   background: #FFF;
+  color: var(--color-espresso-brown);
   border: 2px solid var(--border-pixel);
   box-shadow: var(--shadow-pixel-sm);
-  border-radius: 12px;
+  font-weight: 700;
+  transform: translateY(-3px);
+}
+
+.dock-item-btn.active .dock-icon-box {
+  color: var(--color-strawberry-pink);
+}
+
+.dock-icon-box {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.sidebar-brand-title {
-  font-family: var(--font-pixel-heading);
-  font-size: 15px;
-  color: var(--color-espresso-brown);
-  line-height: 1.2;
-}
-
-.sidebar-brand-sub {
-  font-size: 11px;
+.dock-label {
+  font-size: 10px;
   font-weight: 700;
-  color: var(--color-strawberry-pink);
+  margin-top: 3px;
+  white-space: nowrap;
 }
 
-/* Sidebar Nav Items */
-.sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 16px;
-  flex: 1;
-}
-
-.nav-item-btn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  transition: all 0.15s ease;
-  position: relative;
-  border: 2px solid transparent;
-}
-
-.nav-item-btn:hover {
-  background: var(--color-oat-beige);
-  color: var(--text-main);
-  transform: translateX(3px);
-}
-
-.nav-item-btn.active {
-  background: #FFF;
-  color: var(--color-espresso-brown);
-  border: 2px solid var(--border-pixel);
-  box-shadow: var(--shadow-pixel-sm);
-  font-weight: 700;
-}
-
-.nav-item-btn.active .nav-icon {
-  color: var(--color-strawberry-pink);
-}
-
-.sidebar-footer {
-  padding-top: 16px;
-  border-top: 2px dashed var(--border-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* Dock Popover Tray */
+.dock-popover-tray {
+  background: var(--color-cream-light);
+  border: 3px solid var(--border-pixel);
+  border-radius: 16px;
+  box-shadow: var(--shadow-pixel-lg);
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  width: 320px;
+  animation: fadeIn 0.15s ease-out;
 }
 
 .paw-counter-card {
@@ -345,7 +333,7 @@ input, select, textarea {
 
 /* Page Content View Area */
 .content-container {
-  padding: 24px 32px 48px 32px;
+  padding: 24px 32px 110px 32px;
   max-width: 1360px;
   width: 100%;
   margin: 0 auto;
@@ -529,14 +517,21 @@ input, select, textarea {
 
 /* Responsive adjustments */
 @media (max-width: 900px) {
-  .sidebar {
-    display: none;
+  .bottom-dock-bar {
+    padding: 4px 8px;
+    gap: 3px;
+    overflow-x: auto;
+    max-width: 96vw;
   }
-  .mobile-nav-bar {
-    display: flex;
+  .dock-item-btn {
+    min-width: 48px;
+    padding: 4px 6px;
+  }
+  .dock-label {
+    font-size: 9px;
   }
   .content-container {
-    padding: 16px 16px 84px 16px;
+    padding: 16px 16px 100px 16px;
   }
   .top-header {
     padding: 0 16px;

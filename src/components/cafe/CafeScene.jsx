@@ -5,7 +5,7 @@ import { PixelCatSprite } from '../../lib/catSprites';
 import { PixelDecorSprite } from '../../lib/decorSprites';
 import { CUTE_CAT_DIALOGUES } from '../../lib/constants';
 
-export function CafeScene() {
+export function CafeScene({ onOpenCatCreator }) {
   const { state, playSound, awardPawPoints } = useApp();
 
   const samCat = state.cats['sam-user-id'];
@@ -111,9 +111,25 @@ export function CafeScene() {
           <span className="speech-speaker-badge">{currentDialogue.speaker}</span>
           <span>{currentDialogue.text}</span>
         </div>
-        <button className="btn-pixel-secondary" style={{ fontSize: '10px', padding: '4px 10px' }}>
-          Next ♡
-        </button>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button
+            className="btn-pixel-secondary"
+            style={{ fontSize: '10px', padding: '4px 10px' }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenCatCreator();
+            }}
+          >
+            🐾 Customize Cat
+          </button>
+          <button
+            className="btn-pixel-secondary"
+            style={{ fontSize: '10px', padding: '4px 10px' }}
+            onClick={nextDialogue}
+          >
+            Next ♡
+          </button>
+        </div>
       </div>
 
       {/* Main 2.5D Café Stage */}

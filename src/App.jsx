@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
-import { Sidebar } from './components/layout/Sidebar';
+import { BottomDock } from './components/layout/BottomDock';
 import { TopHeader } from './components/layout/TopHeader';
-import { MobileNav } from './components/layout/MobileNav';
 import { QuickAddModal } from './components/layout/QuickAddModal';
 import { SupabaseStatusModal } from './components/auth/SupabaseStatusModal';
+import { CatCreatorModal } from './components/wardrobe/CatCreatorModal';
 
 // Views
 import { CafeScene } from './components/cafe/CafeScene';
@@ -32,23 +32,23 @@ function MainApp() {
   const { activeTab } = useApp();
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
+  const [isCatCreatorOpen, setIsCatCreatorOpen] = useState(false);
 
   return (
     <div className="app-layout">
-      {/* Desktop Sidebar Navigation */}
-      <Sidebar />
+      {/* Top Header Bar */}
+      <TopHeader
+        onOpenQuickAdd={() => setIsQuickAddOpen(true)}
+        onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
+        onOpenCatCreator={() => setIsCatCreatorOpen(true)}
+      />
 
-      {/* Main Content Area */}
+      {/* Main Full-Width Content Canvas */}
       <div className="main-wrapper">
-        <TopHeader
-          onOpenQuickAdd={() => setIsQuickAddOpen(true)}
-          onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
-        />
-
         <main className="content-container">
           {activeTab === 'cafe' && (
             <div>
-              <CafeScene />
+              <CafeScene onOpenCatCreator={() => setIsCatCreatorOpen(true)} />
               <div style={{ marginTop: '24px' }}>
                 <ProductivityTracker onOpenQuickAdd={() => setIsQuickAddOpen(true)} />
               </div>
@@ -77,8 +77,8 @@ function MainApp() {
         </main>
       </div>
 
-      {/* Mobile Navigation */}
-      <MobileNav />
+      {/* Sleek Bottom Navigation Dock with Expandable Options */}
+      <BottomDock onOpenCatCreator={() => setIsCatCreatorOpen(true)} />
 
       {/* Global Modals */}
       <QuickAddModal
@@ -89,6 +89,11 @@ function MainApp() {
       <SupabaseStatusModal
         isOpen={isSupabaseModalOpen}
         onClose={() => setIsSupabaseModalOpen(false)}
+      />
+
+      <CatCreatorModal
+        isOpen={isCatCreatorOpen}
+        onClose={() => setIsCatCreatorOpen(false)}
       />
     </div>
   );

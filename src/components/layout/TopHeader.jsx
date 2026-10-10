@@ -2,12 +2,13 @@ import React from 'react';
 import { Plus, Database, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
-export function TopHeader({ onOpenQuickAdd, onOpenSupabaseModal }) {
+export function TopHeader({ onOpenQuickAdd, onOpenSupabaseModal, onOpenCatCreator }) {
   const {
     currentUser,
     activeUserKey,
     switchUser,
     supabaseStatus,
+    currentWallet,
   } = useApp();
 
   const todayFormatted = new Intl.DateTimeFormat('en-US', {
@@ -42,6 +43,23 @@ export function TopHeader({ onOpenQuickAdd, onOpenSupabaseModal }) {
           >
             🍵 Varnz
           </button>
+        </div>
+
+        {/* Adopt & Customize Cat Button */}
+        <button
+          className="btn-pixel-secondary"
+          onClick={onOpenCatCreator}
+          style={{ padding: '6px 12px', fontSize: '12px' }}
+          title="Adopt and deeply customize your cat!"
+        >
+          <span>🐾</span> Customize Cat
+        </button>
+
+        {/* Paw Points Counter */}
+        <div className="paw-counter-card" style={{ padding: '6px 12px' }}>
+          <div className="paw-counter-val" style={{ fontSize: '12px' }}>
+            🐾 {currentWallet.balance}
+          </div>
         </div>
 
         {/* Supabase Status Pill */}
