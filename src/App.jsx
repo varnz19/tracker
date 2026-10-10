@@ -36,10 +36,9 @@ function MainApp() {
 
   return (
     <div className="app-layout">
-      {/* Top Header Bar */}
+      {/* Top Header Bar with Permanent Animated Cats */}
       <TopHeader
         onOpenQuickAdd={() => setIsQuickAddOpen(true)}
-        onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
         onOpenCatCreator={() => setIsCatCreatorOpen(true)}
       />
 
