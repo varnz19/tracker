@@ -18,7 +18,6 @@ import { RewardsShop } from './components/shop/RewardsShop';
 import { CalendarView } from './components/calendar/CalendarView';
 import { InsightsDashboard } from './components/insights/InsightsDashboard';
 import { SettingsView } from './components/settings/SettingsView';
-import { ProductivityTracker } from './components/trackers/ProductivityTracker';
 
 // Styles
 import './styles/index.css';
@@ -87,12 +86,10 @@ function MainApp() {
       <div className="main-wrapper">
         <main className="content-container">
           {activeTab === 'cafe' && (
-            <div>
-              <CafeScene onOpenCatCreator={() => setIsCatCreatorOpen(true)} />
-              <div style={{ marginTop: '24px' }}>
-                <ProductivityTracker onOpenQuickAdd={() => setIsQuickAddOpen(true)} />
-              </div>
-            </div>
+            <CafeScene
+              onOpenCatCreator={() => setIsCatCreatorOpen(true)}
+              onOpenQuickAdd={() => setIsQuickAddOpen(true)}
+            />
           )}
 
           {activeTab === 'trackers' && (

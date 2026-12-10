@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShieldCheck, AlertCircle, Server, Lock, Sparkles, UserCheck } from 'lucide-react';
+import { AlertCircle, Lock, Sparkles, UserCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PixelCatSprite } from '../../lib/catSprites';
 
@@ -34,7 +34,7 @@ export function LoginGate({ onOpenSupabaseModal }) {
       window.google.accounts.id.renderButton(googleBtnRef.current, {
         theme: 'outline',
         size: 'large',
-        width: 360,
+        width: 340,
         text: 'continue_with',
       });
     };
@@ -77,10 +77,10 @@ export function LoginGate({ onOpenSupabaseModal }) {
         background: 'radial-gradient(circle at 20% 20%, #FFFDF9 0%, var(--color-cream-base) 90%)',
       }}
     >
-      <div className="pixel-card" style={{ maxWidth: '540px', width: '100%', padding: '28px' }}>
-        {/* Header & Pixel Cat Welcome */}
-        <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', marginBottom: '10px' }}>
+      <div className="pixel-card" style={{ maxWidth: '420px', width: '100%', padding: '32px 28px' }}>
+        {/* Clean Hero */}
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '12px' }}>
             <PixelCatSprite
               furColor="#B5C99A"
               furPattern="tabby"
@@ -89,7 +89,7 @@ export function LoginGate({ onOpenSupabaseModal }) {
               tailStyle="fluffy"
               expression="happy"
               equipped={{ clothing: 'cafe_apron', headwear: 'strawberry_beret', accessory: 'bell_collar' }}
-              size={72}
+              size={64}
             />
             <PixelCatSprite
               furColor="#CDB4DB"
@@ -100,176 +100,131 @@ export function LoginGate({ onOpenSupabaseModal }) {
               expression="playful"
               equipped={{ clothing: 'cozy_knit_sweater', headwear: 'frog_beanie', accessory: 'heart_glasses' }}
               flip={true}
-              size={72}
+              size={64}
             />
           </div>
 
           <h1
             style={{
               fontFamily: 'var(--font-pixel-heading)',
-              fontSize: '24px',
+              fontSize: '26px',
               color: 'var(--color-espresso-brown)',
               fontWeight: '800',
+              letterSpacing: '-0.02em',
             }}
           >
-            Pixel Café Sanctuary ♡
+            Pixel Café ♡
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Private 2-login life tracker &amp; habit-powered pixel cat café
+            A cozy two-person habit sanctuary.
           </p>
-
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              marginTop: '10px',
-              padding: '4px 12px',
-              borderRadius: '999px',
-              background: 'var(--color-cream-light)',
-              border: '2px solid var(--border-pixel)',
-              fontSize: '11px',
-              fontWeight: '700',
-              color: 'var(--color-espresso-brown)',
-            }}
-          >
-            <Lock size={12} />
-            <span>Strictly 2 Accounts • {backendStatus.registeredUsersCount || 0} / 2 Seats Active</span>
-          </div>
         </div>
 
         {/* Auth Error Alert */}
         {authError && (
           <div
             style={{
-              padding: '12px 14px',
-              borderRadius: '12px',
+              padding: '10px 12px',
+              borderRadius: '10px',
               border: '2px solid #D90429',
               background: '#FCE7E7',
               color: '#9B1C1C',
               fontSize: '12px',
               fontWeight: '600',
               display: 'flex',
-              alignItems: 'flex-start',
-              gap: '10px',
+              alignItems: 'center',
+              gap: '8px',
               marginBottom: '16px',
             }}
           >
-            <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '1px' }} />
-            <div>{authError}</div>
+            <AlertCircle size={16} style={{ flexShrink: 0 }} />
+            <span>{authError}</span>
           </div>
         )}
 
-        {/* Render Backend Status */}
-        <div
-          style={{
-            background: backendStatus.connected ? '#E8F5E9' : '#FFF3E0',
-            border: '2px solid var(--border-pixel)',
-            borderRadius: '12px',
-            padding: '10px 14px',
-            fontSize: '12px',
-            marginBottom: '16px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '8px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', color: backendStatus.connected ? '#2E7D32' : '#B45309' }}>
-            <Server size={15} />
-            <span>{backendStatus.connected ? 'Render Express Backend Online' : 'Backend Starting / Unreachable'}</span>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenSupabaseModal}
-            style={{ fontSize: '11px', fontWeight: '700', textDecoration: 'underline', color: 'var(--color-espresso-brown)' }}
-          >
-            Render &amp; Google Setup
-          </button>
-        </div>
-
-        {/* Google Verification Section */}
-        <div
-          style={{
-            background: 'var(--color-cream-light)',
-            border: '2px solid var(--border-soft)',
-            borderRadius: '14px',
-            padding: '14px 16px',
-            marginBottom: '16px',
-          }}
-        >
-          <div style={{ fontWeight: '800', fontSize: '13px', color: 'var(--color-espresso-brown)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-            <ShieldCheck size={16} color="#2E7D32" />
-            <span>Google Account Verification (2-User Allowlist)</span>
-          </div>
-
-          {GOOGLE_CLIENT_ID ? (
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '10px' }}>
+        {/* Primary Sign-In Action */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {GOOGLE_CLIENT_ID && (
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
               <div ref={googleBtnRef} />
             </div>
-          ) : (
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-              Google OAuth verification is wired on <code>/api/auth/google</code>. Set <code>VITE_GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_ID</code>, and <code>ALLOWED_GOOGLE_EMAILS</code> on Render to switch from demo mode to live Google Sign-In.
-            </div>
+          )}
+
+          {backendStatus.demoMode && (
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="btn-pixel-primary"
+                  disabled={!backendStatus.connected || signingInSeat !== null}
+                  onClick={() => handleDemoLogin(1)}
+                  style={{ justifyContent: 'center', padding: '12px 10px', flexDirection: 'column', gap: '2px' }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px' }}>
+                    <UserCheck size={14} /> {signingInSeat === 1 ? 'Entering...' : 'Seat 1'}
+                  </span>
+                  <span style={{ fontSize: '10px', opacity: 0.9, fontWeight: '500' }}>
+                    {seat1.open ? 'Get Started' : seat1.name}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn-pixel-secondary"
+                  disabled={!backendStatus.connected || signingInSeat !== null}
+                  onClick={() => handleDemoLogin(2)}
+                  style={{ justifyContent: 'center', padding: '12px 10px', flexDirection: 'column', gap: '2px' }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px' }}>
+                    <UserCheck size={14} /> {signingInSeat === 2 ? 'Entering...' : 'Seat 2'}
+                  </span>
+                  <span style={{ fontSize: '10px', opacity: 0.85, fontWeight: '500' }}>
+                    {seat2.open ? 'Get Started' : seat2.name}
+                  </span>
+                </button>
+              </div>
+              <p style={{ textAlign: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                <Sparkles size={11} style={{ verticalAlign: 'middle', marginRight: '4px', color: 'var(--color-strawberry-pink)' }} />
+                2-seat demo mode • Starts fresh with your own habits
+              </p>
+            </>
           )}
         </div>
 
-        {/* 2-Seat Demo Access (Enabled locally / when ALLOW_DEMO_MODE !== 'false') */}
-        {backendStatus.demoMode && (
-          <div
-            style={{
-              background: '#FFF',
-              border: '2px solid var(--border-pixel)',
-              borderRadius: '14px',
-              padding: '16px',
-              boxShadow: 'var(--shadow-pixel-sm)',
-            }}
+        {/* Quiet Footer */}
+        <div
+          style={{
+            marginTop: '22px',
+            paddingTop: '14px',
+            borderTop: '1px dashed var(--border-soft)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '11px',
+            color: 'var(--text-muted)',
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span
+              style={{
+                width: '7px',
+                height: '7px',
+                borderRadius: '50%',
+                background: backendStatus.connected ? '#2E7D32' : '#D97706',
+              }}
+            />
+            <Lock size={11} />
+            {backendStatus.registeredUsersCount || 0}/2 Seats
+          </span>
+
+          <button
+            type="button"
+            onClick={onOpenSupabaseModal}
+            style={{ fontSize: '11px', fontWeight: '600', color: 'var(--text-muted)', textDecoration: 'underline' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <span style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '14px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
-                <Sparkles size={14} style={{ verticalAlign: 'middle', marginRight: '5px', color: 'var(--color-strawberry-pink)' }} />
-                2-Seat Live Demo Access
-              </span>
-              <span className="badge-tag shared" style={{ fontSize: '10px' }}>Max 2 Logins</span>
-            </div>
-
-            <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '12px' }}>
-              Starts with zero hardcoded data — each seat sets its own initial goal, starter habit, and habit-matched cat, persisted in the backend SQLite database.
-            </p>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <button
-                type="button"
-                className="btn-pixel-primary"
-                disabled={!backendStatus.connected || signingInSeat !== null}
-                onClick={() => handleDemoLogin(1)}
-                style={{ justifyContent: 'center', padding: '10px 12px', flexDirection: 'column', gap: '2px' }}
-              >
-                <span style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px' }}>
-                  <UserCheck size={14} /> {signingInSeat === 1 ? 'Entering...' : 'Demo Seat 1'}
-                </span>
-                <span style={{ fontSize: '10px', opacity: 0.9, fontWeight: '600' }}>
-                  {seat1.open ? 'Fresh Seat (Onboarding)' : `Resume: ${seat1.name}`}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className="btn-pixel-secondary"
-                disabled={!backendStatus.connected || signingInSeat !== null}
-                onClick={() => handleDemoLogin(2)}
-                style={{ justifyContent: 'center', padding: '10px 12px', flexDirection: 'column', gap: '2px' }}
-              >
-                <span style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px' }}>
-                  <UserCheck size={14} /> {signingInSeat === 2 ? 'Entering...' : 'Demo Seat 2'}
-                </span>
-                <span style={{ fontSize: '10px', opacity: 0.85, fontWeight: '600' }}>
-                  {seat2.open ? 'Fresh Seat (Onboarding)' : `Resume: ${seat2.name}`}
-                </span>
-              </button>
-            </div>
-          </div>
-        )}
+            Backend &amp; Google Setup
+          </button>
+        </div>
       </div>
     </div>
   );

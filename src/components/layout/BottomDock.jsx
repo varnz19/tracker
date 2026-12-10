@@ -38,9 +38,6 @@ export function BottomDock({ onOpenCatCreator }) {
     { id: 'trackers', label: 'Trackers', icon: CheckSquare },
     { id: 'shared', label: 'Shared', icon: Users },
     { id: 'wardrobe', label: 'Wardrobe', icon: Shirt },
-    { id: 'decor', label: 'Decor', icon: Sparkles },
-    { id: 'shop', label: 'Shop', icon: ShoppingBag },
-    { id: 'calendar', label: 'Calendar', icon: Calendar },
     { id: 'insights', label: 'Insights', icon: BarChart3 },
   ];
 
@@ -61,7 +58,6 @@ export function BottomDock({ onOpenCatCreator }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(e) {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
@@ -74,21 +70,46 @@ export function BottomDock({ onOpenCatCreator }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isMenuOpen]);
 
+  const isMoreActive = ['decor', 'shop', 'calendar', 'settings'].includes(activeTab);
+
   return (
     <div className="bottom-dock-wrapper" ref={menuRef}>
-      {/* Expandable Options Popover Tray */}
       {isMenuOpen && (
         <div className="dock-popover-tray">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '2px dashed var(--border-soft)' }}>
             <span style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '13px', color: 'var(--color-espresso-brown)' }}>
-              🐾 Café Quick Actions
+              🐾 More Café Spaces
             </span>
             <div className="paw-counter-val" style={{ fontSize: '12px' }}>
               🐾 {currentWallet.balance}
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', margin: '8px 0' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', margin: '10px 0 4px' }}>
+            <button
+              className={`btn-pixel-${activeTab === 'decor' ? 'primary' : 'secondary'}`}
+              style={{ fontSize: '11px', padding: '8px 10px', justifyContent: 'flex-start' }}
+              onClick={() => handleNavClick('decor')}
+            >
+              <Sparkles size={14} /> Café Decor
+            </button>
+
+            <button
+              className={`btn-pixel-${activeTab === 'shop' ? 'primary' : 'secondary'}`}
+              style={{ fontSize: '11px', padding: '8px 10px', justifyContent: 'flex-start' }}
+              onClick={() => handleNavClick('shop')}
+            >
+              <ShoppingBag size={14} /> Rewards Shop
+            </button>
+
+            <button
+              className={`btn-pixel-${activeTab === 'calendar' ? 'primary' : 'secondary'}`}
+              style={{ fontSize: '11px', padding: '8px 10px', justifyContent: 'flex-start' }}
+              onClick={() => handleNavClick('calendar')}
+            >
+              <Calendar size={14} /> Calendar
+            </button>
+
             <button
               className="btn-pixel-secondary"
               style={{ fontSize: '11px', padding: '8px 10px', justifyContent: 'flex-start' }}
@@ -101,7 +122,7 @@ export function BottomDock({ onOpenCatCreator }) {
             </button>
 
             <button
-              className="btn-pixel-secondary"
+              className={`btn-pixel-${activeTab === 'settings' ? 'primary' : 'secondary'}`}
               style={{ fontSize: '11px', padding: '8px 10px', justifyContent: 'flex-start' }}
               onClick={() => handleNavClick('settings')}
             >
@@ -114,22 +135,21 @@ export function BottomDock({ onOpenCatCreator }) {
               onClick={copyCode}
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
-              <span>{copied ? 'Copied!' : 'Space Code'}</span>
+              <span>{copied ? 'Copied!' : 'Invite Code'}</span>
             </button>
 
             <button
               className="btn-pixel-secondary"
-              style={{ fontSize: '11px', padding: '8px 10px', justifyContent: 'flex-start' }}
+              style={{ fontSize: '11px', padding: '8px 10px', justifyContent: 'flex-start', gridColumn: '1 / -1' }}
               onClick={toggleSound}
             >
               {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-              <span>{soundEnabled ? 'Mute' : 'Sound On'}</span>
+              <span>{soundEnabled ? 'Sound Effects: On' : 'Sound Effects: Muted'}</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* The Sleek Bottom Dock Bar */}
       <nav className="bottom-dock-bar">
         {mainNavItems.map((item) => {
           const Icon = item.icon;
@@ -149,19 +169,18 @@ export function BottomDock({ onOpenCatCreator }) {
           );
         })}
 
-        {/* More Options / Drawer Toggle */}
         <button
-          className={`dock-item-btn ${isMenuOpen || activeTab === 'settings' ? 'active' : ''}`}
+          className={`dock-item-btn ${isMenuOpen || isMoreActive ? 'active' : ''}`}
           onClick={() => {
             playSound('playPop');
             setIsMenuOpen(!isMenuOpen);
           }}
-          title="More Café Options"
+          title="More Spaces & Settings"
         >
           <div className="dock-icon-box">
             <Menu size={18} />
           </div>
-          <span className="dock-label">Menu</span>
+          <span className="dock-label">More</span>
         </button>
       </nav>
     </div>

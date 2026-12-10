@@ -1,31 +1,29 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Sparkles, Heart, Flame, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Flame, CheckCircle2, Check, ArrowRight, Plus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PixelCatSprite } from '../../lib/catSprites';
 import { PixelDecorSprite } from '../../lib/decorSprites';
 import { buildCatDialogues } from '../../lib/constants';
+import { filterVisibleItems, getLocalDateString } from '../../lib/trackerCalculations';
 
-export function CafeScene({ onOpenCatCreator }) {
+export function CafeScene({ onOpenCatCreator, onOpenQuickAdd }) {
   const {
     state,
     currentUser,
     partnerUser,
     currentCat,
     partnerCat,
+    toggleHabitForDate,
+    setActiveTab,
     playSound,
   } = useApp();
 
   const [dialogueIndex, setDialogueIndex] = useState(0);
 
-  // Current User's Cat Position & State
   const [myPos, setMyPos] = useState({ x: 25, y: 245, flip: false, pose: 'idle', isBlinking: false });
-  // Partner's Cat Position & State
   const [partnerPos, setPartnerPos] = useState({ x: 65, y: 260, flip: true, pose: 'idle', isBlinking: false });
-
-  // Floating heart burst feedback on click
   const [clickedFeedback, setClickedFeedback] = useState({ cat: null, text: '' });
 
-  // Autonomous wandering loop
   useEffect(() => {
     const moveInterval = setInterval(() => {
       if (Math.random() > 0.4) {
@@ -66,7 +64,6 @@ export function CafeScene({ onOpenCatCreator }) {
     return () => clearInterval(moveInterval);
   }, []);
 
-  // Blinking cycle
   useEffect(() => {
     const blinkInterval = setInterval(() => {
       setMyPos((p) => ({ ...p, isBlinking: true }));
@@ -80,9 +77,11 @@ export function CafeScene({ onOpenCatCreator }) {
     return () => clearInterval(blinkInterval);
   }, []);
 
+  const todayStr = getLocalDateString();
   const totalTasks = state.tasks.length;
   const completedTasks = state.tasks.filter((t) => t.isCompleted).length;
   const highestStreak = Math.max(...state.habits.map((h) => h.streakCount || 0), 0);
+  const visibleHabits = filterVisibleItems(state.habits, currentUser.id, state.space.members);
 
   const dialogues = useMemo(
     () =>
@@ -117,27 +116,17 @@ export function CafeScene({ onOpenCatCreator }) {
   const currentDialogue = dialogues[dialogueIndex % dialogues.length];
 
   return (
-    <div className="cafe-scene-wrapper">
-      {/* Dialogue Speech Bar */}
-      <div className="cafe-dialogue-bar" onClick={nextDialogue} style={{ cursor: 'pointer' }}>
-        <div className="cafe-speech-bubble">
-          <span className="speech-speaker-badge">{currentDialogue.speaker}</span>
-          <span>{currentDialogue.text}</span>
-        </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div className="cafe-scene-wrapper" style={{ marginBottom: 0 }}>
+        {/* Dialogue Speech Bar */}
+        <div className="cafe-dialogue-bar" onClick={nextDialogue} style={{ cursor: 'pointer' }}>
+          <div className="cafe-speech-bubble">
+            <span className="speech-speaker-badge">{currentDialogue.speaker}</span>
+            <span>{currentDialogue.text}</span>
+          </div>
           <button
             className="btn-pixel-secondary"
-            style={{ fontSize: '10px', padding: '4px 10px' }}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenCatCreator();
-            }}
-          >
-            🐾 Customize Cat
-          </button>
-          <button
-            className="btn-pixel-secondary"
-            style={{ fontSize: '10px', padding: '4px 10px' }}
+            style={{ fontSize: '10px', padding: '4px 10px', flexShrink: 0 }}
             onClick={(e) => {
               e.stopPropagation();
               nextDialogue();
@@ -146,170 +135,244 @@ export function CafeScene({ onOpenCatCreator }) {
             Next ♡
           </button>
         </div>
+
+        {/* Main 2.5D Café Stage */}
+        <div className="cafe-stage">
+          <div className="cafe-back-wall" />
+
+          <div className="cafe-window">
+            <div className="window-sun" />
+            <div className="window-frame-lines" />
+          </div>
+
+          <div className="fairy-lights-garland">
+            {Array.from({ length: 14 }).map((_, i) => (
+              <div key={i} className="fairy-light-bulb" />
+            ))}
+          </div>
+
+          <div className="cafe-wood-floor" />
+
+          <div className="decor-object-container" style={{ left: '4%', top: '150px' }}>
+            <PixelDecorSprite id={state.roomLayout.counter || 'espresso_bar'} size={150} />
+          </div>
+
+          <div className="decor-object-container" style={{ right: '5%', top: '155px' }}>
+            <PixelDecorSprite id={state.roomLayout.table || 'wooden_booth'} size={145} />
+          </div>
+
+          <div className="decor-object-container" style={{ left: '38%', top: '225px' }}>
+            <PixelDecorSprite id={state.roomLayout.cushion || 'cat_cushion_pink'} size={90} />
+          </div>
+
+          <div className="decor-object-container" style={{ left: '26%', top: '160px' }}>
+            <PixelDecorSprite id={state.roomLayout.plant || 'monstera_pot'} size={85} />
+          </div>
+
+          <div className="decor-object-container" style={{ left: '50%', transform: 'translateX(-50%)', top: '240px', zIndex: 1 }}>
+            <PixelDecorSprite id={state.roomLayout.rug || 'woven_paw_rug'} size={160} />
+          </div>
+
+          <div className="decor-object-container" style={{ left: '72%', top: '10px' }}>
+            <PixelDecorSprite id={state.roomLayout.lighting || 'fairy_lamps'} size={70} />
+          </div>
+
+          <div className="decor-object-container" style={{ left: '16%', top: '110px' }}>
+            <PixelDecorSprite id={state.roomLayout.shelf || 'pastry_shelf'} size={75} />
+          </div>
+
+          {/* Current User's Cat */}
+          {currentCat && (
+            <div
+              className="wandering-cat-wrapper"
+              style={{ left: `${myPos.x}%`, top: `${myPos.y}px` }}
+              onClick={() => handleCatClick('me')}
+              title={`Click ${currentCat.name}!`}
+            >
+              <div className="cat-nametag">{currentUser.name}'s {currentCat.name}</div>
+              {clickedFeedback.cat === 'me' && (
+                <div className="cat-click-feedback">{clickedFeedback.text}</div>
+              )}
+              <PixelCatSprite
+                furColor={currentCat.furColor}
+                furPattern={currentCat.furPattern}
+                eyeColor={currentCat.eyeColor}
+                earStyle={currentCat.earStyle}
+                tailStyle={currentCat.tailStyle}
+                expression={currentCat.expression}
+                equipped={currentCat.equipped}
+                pose={myPos.pose}
+                isBlinking={myPos.isBlinking}
+                flip={myPos.flip}
+                size={76}
+              />
+            </div>
+          )}
+
+          {/* Partner's Cat */}
+          {partnerUser && partnerCat ? (
+            <div
+              className="wandering-cat-wrapper"
+              style={{ left: `${partnerPos.x}%`, top: `${partnerPos.y}px` }}
+              onClick={() => handleCatClick('partner')}
+              title={`Click ${partnerCat.name}!`}
+            >
+              <div className="cat-nametag">{partnerUser.name}'s {partnerCat.name}</div>
+              {clickedFeedback.cat === 'partner' && (
+                <div className="cat-click-feedback">{clickedFeedback.text}</div>
+              )}
+              <PixelCatSprite
+                furColor={partnerCat.furColor}
+                furPattern={partnerCat.furPattern}
+                eyeColor={partnerCat.eyeColor}
+                earStyle={partnerCat.earStyle}
+                tailStyle={partnerCat.tailStyle}
+                expression={partnerCat.expression}
+                equipped={partnerCat.equipped}
+                pose={partnerPos.pose}
+                isBlinking={partnerPos.isBlinking}
+                flip={partnerPos.flip}
+                size={76}
+              />
+            </div>
+          ) : (
+            <div
+              style={{
+                position: 'absolute',
+                right: '14%',
+                top: '275px',
+                background: 'rgba(253, 248, 240, 0.92)',
+                border: '2px dashed var(--border-pixel)',
+                borderRadius: '12px',
+                padding: '6px 12px',
+                fontSize: '11px',
+                fontWeight: '700',
+                color: 'var(--text-muted)',
+                zIndex: 4,
+              }}
+            >
+              🐾 Seat 2 open for partner
+            </div>
+          )}
+        </div>
+
+        {/* Clean 3-Card Summary Strip */}
+        <div className="cafe-summary-strip" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+          <div className="summary-strip-card">
+            <div className="summary-strip-icon" style={{ background: '#E8F5E9', color: '#2E7D32' }}>
+              <CheckCircle2 size={20} />
+            </div>
+            <div className="summary-strip-meta">
+              <span className="summary-strip-label">Tasks</span>
+              <span className="summary-strip-val">{completedTasks} / {totalTasks} Done</span>
+            </div>
+          </div>
+
+          <div className="summary-strip-card">
+            <div className="summary-strip-icon" style={{ background: '#FFF3E0', color: '#E65100' }}>
+              <Flame size={20} />
+            </div>
+            <div className="summary-strip-meta">
+              <span className="summary-strip-label">Best Streak</span>
+              <span className="summary-strip-val">{highestStreak} Days</span>
+            </div>
+          </div>
+
+          <div
+            className="summary-strip-card"
+            style={{ cursor: 'pointer' }}
+            onClick={onOpenCatCreator}
+            title="Customize your cat"
+          >
+            <div className="summary-strip-icon" style={{ background: '#F3E5F5', color: '#7B1FA2' }}>
+              <Sparkles size={20} />
+            </div>
+            <div className="summary-strip-meta">
+              <span className="summary-strip-label">{currentCat?.name || 'Companion'}</span>
+              <span className="summary-strip-val">Lv. {currentCat?.level || 1} • Customize</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Main 2.5D Café Stage */}
-      <div className="cafe-stage">
-        <div className="cafe-back-wall" />
-
-        <div className="cafe-window">
-          <div className="window-sun" />
-          <div className="window-frame-lines" />
-        </div>
-
-        <div className="fairy-lights-garland">
-          {Array.from({ length: 14 }).map((_, i) => (
-            <div key={i} className="fairy-light-bulb" />
-          ))}
-        </div>
-
-        <div className="cafe-wood-floor" />
-
-        {/* Placed Decor & Furniture Objects */}
-        <div className="decor-object-container" style={{ left: '4%', top: '150px' }}>
-          <PixelDecorSprite id={state.roomLayout.counter || 'espresso_bar'} size={150} />
-        </div>
-
-        <div className="decor-object-container" style={{ right: '5%', top: '155px' }}>
-          <PixelDecorSprite id={state.roomLayout.table || 'wooden_booth'} size={145} />
-        </div>
-
-        <div className="decor-object-container" style={{ left: '38%', top: '225px' }}>
-          <PixelDecorSprite id={state.roomLayout.cushion || 'cat_cushion_pink'} size={90} />
-        </div>
-
-        <div className="decor-object-container" style={{ left: '26%', top: '160px' }}>
-          <PixelDecorSprite id={state.roomLayout.plant || 'monstera_pot'} size={85} />
-        </div>
-
-        <div className="decor-object-container" style={{ left: '50%', transform: 'translateX(-50%)', top: '240px', zIndex: 1 }}>
-          <PixelDecorSprite id={state.roomLayout.rug || 'woven_paw_rug'} size={160} />
-        </div>
-
-        <div className="decor-object-container" style={{ left: '72%', top: '10px' }}>
-          <PixelDecorSprite id={state.roomLayout.lighting || 'fairy_lamps'} size={70} />
-        </div>
-
-        <div className="decor-object-container" style={{ left: '16%', top: '110px' }}>
-          <PixelDecorSprite id={state.roomLayout.shelf || 'pastry_shelf'} size={75} />
-        </div>
-
-        {/* CURRENT USER'S WANDERING CAT */}
-        {currentCat && (
-          <div
-            className="wandering-cat-wrapper"
-            style={{ left: `${myPos.x}%`, top: `${myPos.y}px` }}
-            onClick={() => handleCatClick('me')}
-            title={`Click ${currentCat.name}!`}
-          >
-            <div className="cat-nametag">{currentUser.name}'s {currentCat.name}</div>
-            {clickedFeedback.cat === 'me' && (
-              <div className="cat-click-feedback">{clickedFeedback.text}</div>
-            )}
-            <PixelCatSprite
-              furColor={currentCat.furColor}
-              furPattern={currentCat.furPattern}
-              eyeColor={currentCat.eyeColor}
-              earStyle={currentCat.earStyle}
-              tailStyle={currentCat.tailStyle}
-              expression={currentCat.expression}
-              equipped={currentCat.equipped}
-              pose={myPos.pose}
-              isBlinking={myPos.isBlinking}
-              flip={myPos.flip}
-              size={76}
-            />
+      {/* Compact Today's Habit Check-In Strip */}
+      <div className="pixel-card" style={{ padding: '16px 20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '15px', color: 'var(--color-espresso-brown)' }}>
+            ✨ Today’s Habit Check-In
           </div>
-        )}
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              className="btn-pixel-secondary"
+              style={{ fontSize: '11px', padding: '5px 10px' }}
+              onClick={onOpenQuickAdd}
+            >
+              <Plus size={13} /> Add
+            </button>
+            <button
+              className="btn-pixel-primary"
+              style={{ fontSize: '11px', padding: '5px 12px' }}
+              onClick={() => {
+                playSound('playPop');
+                setActiveTab('trackers');
+              }}
+            >
+              All Trackers <ArrowRight size={13} />
+            </button>
+          </div>
+        </div>
 
-        {/* PARTNER'S WANDERING CAT (only shown when 2nd Google user has joined) */}
-        {partnerUser && partnerCat ? (
-          <div
-            className="wandering-cat-wrapper"
-            style={{ left: `${partnerPos.x}%`, top: `${partnerPos.y}px` }}
-            onClick={() => handleCatClick('partner')}
-            title={`Click ${partnerCat.name}!`}
-          >
-            <div className="cat-nametag">{partnerUser.name}'s {partnerCat.name}</div>
-            {clickedFeedback.cat === 'partner' && (
-              <div className="cat-click-feedback">{clickedFeedback.text}</div>
-            )}
-            <PixelCatSprite
-              furColor={partnerCat.furColor}
-              furPattern={partnerCat.furPattern}
-              eyeColor={partnerCat.eyeColor}
-              earStyle={partnerCat.earStyle}
-              tailStyle={partnerCat.tailStyle}
-              expression={partnerCat.expression}
-              equipped={partnerCat.equipped}
-              pose={partnerPos.pose}
-              isBlinking={partnerPos.isBlinking}
-              flip={partnerPos.flip}
-              size={76}
-            />
+        {visibleHabits.length === 0 ? (
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '6px 0' }}>
+            No habits yet — click <strong>+ Add</strong> to create one and grow your cat.
           </div>
         ) : (
-          <div
-            style={{
-              position: 'absolute',
-              right: '14%',
-              top: '275px',
-              background: 'rgba(253, 248, 240, 0.92)',
-              border: '2px dashed var(--border-pixel)',
-              borderRadius: '12px',
-              padding: '6px 12px',
-              fontSize: '11px',
-              fontWeight: '700',
-              color: 'var(--text-muted)',
-              zIndex: 4,
-            }}
-          >
-            🐾 Seat 2 open for partner
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+            {visibleHabits.map((habit) => {
+              const isDone = state.habitCompletions.some(
+                (c) => c.habitId === habit.id && c.date === todayStr && c.userId === currentUser.id
+              );
+              return (
+                <button
+                  key={habit.id}
+                  type="button"
+                  onClick={() => toggleHabitForDate(habit.id, todayStr)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '8px 14px',
+                    borderRadius: '12px',
+                    border: '2px solid var(--border-pixel)',
+                    background: isDone ? '#E8F5E9' : 'var(--color-cream-light)',
+                    color: isDone ? '#2E7D32' : 'var(--color-espresso-brown)',
+                    boxShadow: 'var(--shadow-pixel-sm)',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: '18px',
+                      height: '18px',
+                      borderRadius: '5px',
+                      border: '2px solid var(--border-pixel)',
+                      background: isDone ? '#2E7D32' : '#FFF',
+                      color: '#FFF',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {isDone && <Check size={12} strokeWidth={3} />}
+                  </span>
+                  <span>{habit.title}</span>
+                  <span style={{ fontSize: '10px', opacity: 0.75 }}>🔥 {habit.streakCount || 0}d</span>
+                </button>
+              );
+            })}
           </div>
         )}
-      </div>
-
-      {/* Quick Summary Strip below the Stage */}
-      <div className="cafe-summary-strip">
-        <div className="summary-strip-card">
-          <div className="summary-strip-icon" style={{ background: '#E8F5E9', color: '#2E7D32' }}>
-            <CheckCircle2 size={20} />
-          </div>
-          <div className="summary-strip-meta">
-            <span className="summary-strip-label">Tasks Completed</span>
-            <span className="summary-strip-val">{completedTasks} / {totalTasks} Done</span>
-          </div>
-        </div>
-
-        <div className="summary-strip-card">
-          <div className="summary-strip-icon" style={{ background: '#FFF3E0', color: '#E65100' }}>
-            <Flame size={20} />
-          </div>
-          <div className="summary-strip-meta">
-            <span className="summary-strip-label">Best Habit Streak</span>
-            <span className="summary-strip-val">{highestStreak} Days 🔥</span>
-          </div>
-        </div>
-
-        <div className="summary-strip-card">
-          <div className="summary-strip-icon" style={{ background: '#FCE4EC', color: '#C2185B' }}>
-            <Heart size={20} />
-          </div>
-          <div className="summary-strip-meta">
-            <span className="summary-strip-label">Shared Sanctuary</span>
-            <span className="summary-strip-val">{state.space.name}</span>
-          </div>
-        </div>
-
-        <div className="summary-strip-card">
-          <div className="summary-strip-icon" style={{ background: '#F3E5F5', color: '#7B1FA2' }}>
-            <Sparkles size={20} />
-          </div>
-          <div className="summary-strip-meta">
-            <span className="summary-strip-label">Companion Level</span>
-            <span className="summary-strip-val">Lv. {currentCat?.level || 1}</span>
-          </div>
-        </div>
       </div>
     </div>
   );
