@@ -145,12 +145,6 @@ export function CafeScene({ onOpenCatCreator, onOpenQuickAdd }) {
             <div className="window-frame-lines" />
           </div>
 
-          <div className="fairy-lights-garland">
-            {Array.from({ length: 14 }).map((_, i) => (
-              <div key={i} className="fairy-light-bulb" />
-            ))}
-          </div>
-
           <div className="cafe-wood-floor" />
 
           <div className="decor-object-container" style={{ left: '4%', top: '150px' }}>

@@ -253,7 +253,49 @@ db.exec(`
     target_date TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS calorie_settings (
+    user_id TEXT PRIMARY KEY,
+    space_id TEXT NOT NULL,
+    daily_goal INTEGER NOT NULL DEFAULT 2000,
+    target_mode TEXT NOT NULL DEFAULT 'custom',
+    height_cm REAL,
+    weight_kg REAL,
+    age INTEGER,
+    sex TEXT DEFAULT 'female',
+    activity_level TEXT DEFAULT 'moderate',
+    weight_goal TEXT DEFAULT 'maintain'
+  );
+
+  CREATE TABLE IF NOT EXISTS calorie_entries (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    space_id TEXT NOT NULL,
+    log_date TEXT NOT NULL,
+    food_name TEXT NOT NULL,
+    calories INTEGER NOT NULL,
+    meal_type TEXT NOT NULL DEFAULT 'snack',
+    protein_g REAL DEFAULT 0,
+    carbs_g REAL DEFAULT 0,
+    fat_g REAL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
 `);
+
+// Safe migration for existing calorie_settings tables
+const calCols = db.prepare('PRAGMA table_info(calorie_settings)').all().map((c) => c.name);
+const alterStatements = [
+  ['target_mode', "ALTER TABLE calorie_settings ADD COLUMN target_mode TEXT NOT NULL DEFAULT 'custom'"],
+  ['height_cm', 'ALTER TABLE calorie_settings ADD COLUMN height_cm REAL'],
+  ['weight_kg', 'ALTER TABLE calorie_settings ADD COLUMN weight_kg REAL'],
+  ['age', 'ALTER TABLE calorie_settings ADD COLUMN age INTEGER'],
+  ['sex', "ALTER TABLE calorie_settings ADD COLUMN sex TEXT DEFAULT 'female'"],
+  ['activity_level', "ALTER TABLE calorie_settings ADD COLUMN activity_level TEXT DEFAULT 'moderate'"],
+  ['weight_goal', "ALTER TABLE calorie_settings ADD COLUMN weight_goal TEXT DEFAULT 'maintain'"],
+];
+for (const [col, sql] of alterStatements) {
+  if (!calCols.includes(col)) db.exec(sql);
+}
 
 export const DEFAULT_ROOM_LAYOUT = {
   counter: 'espresso_bar',

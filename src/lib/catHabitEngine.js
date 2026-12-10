@@ -31,10 +31,10 @@ export const GOAL_THEMES = {
     furPreset: 'starlight_lavender',
     furColor: '#CDB4DB',
     furPattern: 'spots',
-    eyeColor: '#9D4EDD',
+    eyeColor: '#7D6B91',
     earStyle: 'round',
     tailStyle: 'star',
-    accentColor: '#9D4EDD',
+    accentColor: '#7D6B91',
     defaultHabitIcon: 'BookOpen',
     starterEquipped: {
       clothing: 'cozy_knit_sweater',

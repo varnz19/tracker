@@ -74,7 +74,7 @@ export function LoginGate({ onOpenSupabaseModal }) {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '24px',
-        background: 'radial-gradient(circle at 20% 20%, #FFFDF9 0%, var(--color-cream-base) 90%)',
+        background: 'var(--color-cream-base)',
       }}
     >
       <div className="pixel-card" style={{ maxWidth: '420px', width: '100%', padding: '32px 28px' }}>
@@ -94,7 +94,7 @@ export function LoginGate({ onOpenSupabaseModal }) {
             <PixelCatSprite
               furColor="#CDB4DB"
               furPattern="spots"
-              eyeColor="#9D4EDD"
+              eyeColor="#7D6B91"
               earStyle="round"
               tailStyle="star"
               expression="playful"

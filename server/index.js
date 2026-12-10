@@ -273,6 +273,14 @@ function buildWorkspacePayload(userId) {
     .prepare('SELECT * FROM personal_countdowns WHERE space_id = ? ORDER BY target_date ASC')
     .all(spaceId);
 
+  const calorieSet = db
+    .prepare('SELECT * FROM calorie_settings WHERE user_id = ?')
+    .get(userId);
+  const calorieRows = db
+    .prepare('SELECT * FROM calorie_entries WHERE user_id = ? AND log_date = ? ORDER BY created_at DESC')
+    .all(userId, todayStr);
+  const totalCaloriesToday = calorieRows.reduce((sum, r) => sum + Number(r.calories || 0), 0);
+
   return {
     needsOnboarding: false,
     space: {
@@ -401,6 +409,28 @@ function buildWorkspacePayload(userId) {
         type: tx.type,
         category: tx.category,
         createdAt: tx.created_at,
+      })),
+    },
+    calorieLog: {
+      dailyGoal: calorieSet?.daily_goal ?? 2000,
+      targetMode: calorieSet?.target_mode || 'custom',
+      heightCm: calorieSet?.height_cm ?? '',
+      weightKg: calorieSet?.weight_kg ?? '',
+      age: calorieSet?.age ?? '',
+      sex: calorieSet?.sex || 'female',
+      activityLevel: calorieSet?.activity_level || 'moderate',
+      weightGoal: calorieSet?.weight_goal || 'maintain',
+      totalCalories: totalCaloriesToday,
+      entries: calorieRows.map((c) => ({
+        id: c.id,
+        foodName: c.food_name,
+        calories: Number(c.calories),
+        mealType: c.meal_type,
+        proteinG: Number(c.protein_g || 0),
+        carbsG: Number(c.carbs_g || 0),
+        fatG: Number(c.fat_g || 0),
+        logDate: c.log_date,
+        createdAt: c.created_at,
       })),
     },
   };
@@ -1096,6 +1126,85 @@ app.post('/api/countdowns', authMiddleware, (req, res) => {
 app.delete('/api/countdowns/:id', authMiddleware, (req, res) => {
   const spaceId = getUserSpaceId(req.user.id);
   db.prepare('DELETE FROM personal_countdowns WHERE id = ? AND space_id = ?').run(req.params.id, spaceId);
+  res.json(buildWorkspacePayload(req.user.id));
+});
+
+app.put('/api/calories/goal', authMiddleware, (req, res) => {
+  const spaceId = getUserSpaceId(req.user.id);
+  const {
+    dailyGoal,
+    targetMode = 'custom',
+    heightCm = null,
+    weightKg = null,
+    age = null,
+    sex = 'female',
+    activityLevel = 'moderate',
+    weightGoal = 'maintain',
+  } = req.body || {};
+
+  const safeGoal = Math.max(0, Math.round(Number(dailyGoal) || 2000));
+  const mode = targetMode === 'bmi' ? 'bmi' : 'custom';
+
+  db.prepare(
+    `INSERT INTO calorie_settings (
+      user_id, space_id, daily_goal, target_mode, height_cm, weight_kg, age, sex, activity_level, weight_goal
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (user_id) DO UPDATE SET
+      daily_goal = excluded.daily_goal,
+      target_mode = excluded.target_mode,
+      height_cm = excluded.height_cm,
+      weight_kg = excluded.weight_kg,
+      age = excluded.age,
+      sex = excluded.sex,
+      activity_level = excluded.activity_level,
+      weight_goal = excluded.weight_goal`
+  ).run(
+    req.user.id,
+    spaceId,
+    safeGoal,
+    mode,
+    heightCm ? Number(heightCm) : null,
+    weightKg ? Number(weightKg) : null,
+    age ? Number(age) : null,
+    sex || 'female',
+    activityLevel || 'moderate',
+    weightGoal || 'maintain'
+  );
+  res.json(buildWorkspacePayload(req.user.id));
+});
+
+app.post('/api/calories/entries', authMiddleware, (req, res) => {
+  const spaceId = getUserSpaceId(req.user.id);
+  const { foodName, calories, mealType = 'snack', proteinG = 0, carbsG = 0, fatG = 0 } = req.body || {};
+  if (!foodName || !String(foodName).trim()) {
+    return res.status(400).json({ error: 'Food name is required.' });
+  }
+  const kcal = Math.max(0, Math.round(Number(calories) || 0));
+  const todayStr = getLocalDateString();
+
+  db.prepare(
+    `INSERT INTO calorie_entries (id, user_id, space_id, log_date, food_name, calories, meal_type, protein_g, carbs_g, fat_g, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    'cal-' + crypto.randomUUID(),
+    req.user.id,
+    spaceId,
+    todayStr,
+    String(foodName).trim(),
+    kcal,
+    mealType,
+    Number(proteinG) || 0,
+    Number(carbsG) || 0,
+    Number(fatG) || 0,
+    new Date().toISOString()
+  );
+
+  awardPointsInternal(req.user.id, spaceId, 5, `logged meal "${String(foodName).trim()}" (${kcal} kcal)`, 'calorie_log');
+  res.json(buildWorkspacePayload(req.user.id));
+});
+
+app.delete('/api/calories/entries/:id', authMiddleware, (req, res) => {
+  db.prepare('DELETE FROM calorie_entries WHERE id = ? AND user_id = ?').run(req.params.id, req.user.id);
   res.json(buildWorkspacePayload(req.user.id));
 });
 

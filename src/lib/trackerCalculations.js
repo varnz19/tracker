@@ -89,3 +89,72 @@ export function calculateCompletionRate(tasks = []) {
   const completed = tasks.filter((t) => t.isCompleted).length;
   return Math.round((completed / tasks.length) * 100);
 }
+
+export function calculateCalorieSummary(entries = [], dailyGoal = 2000) {
+  const consumed = entries.reduce((sum, e) => sum + (Number(e.calories) || 0), 0);
+  const proteinG = entries.reduce((sum, e) => sum + (Number(e.proteinG) || 0), 0);
+  const carbsG = entries.reduce((sum, e) => sum + (Number(e.carbsG) || 0), 0);
+  const fatG = entries.reduce((sum, e) => sum + (Number(e.fatG) || 0), 0);
+  const safeGoal = Math.max(0, Number(dailyGoal) || 0);
+  const remaining = Math.max(0, safeGoal - consumed);
+  const pct = safeGoal > 0 ? Math.min(100, Math.round((consumed / safeGoal) * 100)) : 0;
+  return {
+    consumed,
+    dailyGoal: safeGoal,
+    remaining,
+    overGoal: safeGoal > 0 && consumed > safeGoal,
+    pct,
+    proteinG,
+    carbsG,
+    fatG,
+  };
+}
+
+export function calculateBmiAndCalories({
+  weightKg = 0,
+  heightCm = 0,
+  age = 25,
+  sex = 'female',
+  activityLevel = 'moderate',
+  weightGoal = 'maintain',
+} = {}) {
+  const w = Number(weightKg) || 0;
+  const h = Number(heightCm) || 0;
+  const a = Math.max(10, Number(age) || 25);
+
+  if (w <= 0 || h <= 0) {
+    return null;
+  }
+
+  const heightM = h / 100;
+  const bmi = Number((w / (heightM * heightM)).toFixed(1));
+
+  let bmiCategory = 'Normal';
+  if (bmi < 18.5) bmiCategory = 'Underweight';
+  else if (bmi >= 25 && bmi < 30) bmiCategory = 'Overweight';
+  else if (bmi >= 30) bmiCategory = 'Obese';
+
+  const bmr = 10 * w + 6.25 * h - 5 * a + (sex === 'male' ? 5 : -161);
+  const multipliers = {
+    sedentary: 1.2,
+    light: 1.375,
+    moderate: 1.55,
+    active: 1.725,
+  };
+  const tdee = Math.round(bmr * (multipliers[activityLevel] || 1.55));
+
+  let recommendedCalories = tdee;
+  if (weightGoal === 'lose') {
+    recommendedCalories = Math.max(1200, tdee - 400);
+  } else if (weightGoal === 'gain') {
+    recommendedCalories = tdee + 300;
+  }
+
+  return {
+    bmi,
+    bmiCategory,
+    bmr: Math.round(bmr),
+    tdee,
+    recommendedCalories,
+  };
+}

@@ -67,7 +67,7 @@ export const CAT_PRESETS = [
     goalCategory: 'study',
     furColor: '#CDB4DB',
     furPattern: 'spots',
-    eyeColor: '#9D4EDD',
+    eyeColor: '#7D6B91',
     earStyle: 'round',
     tailStyle: 'star',
     expression: 'playful',

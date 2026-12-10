@@ -100,7 +100,7 @@ export function FinanceTracker() {
             className="progress-bar-fill"
             style={{
               width: `${budgetPct}%`,
-              background: financeLog.budget > 0 && financeLog.spent > financeLog.budget ? '#D90429' : 'linear-gradient(90deg, #8DA885, #E0A899)',
+              background: financeLog.budget > 0 && financeLog.spent > financeLog.budget ? '#D90429' : 'var(--color-sage-green)',
             }}
           />
         </div>

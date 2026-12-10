@@ -7,11 +7,13 @@ import {
   Sparkles,
   Plus,
   Compass,
+  Utensils,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ProductivityTracker } from './ProductivityTracker';
 import { StudyTimer } from './StudyTimer';
 import { HealthTracker } from './HealthTracker';
+import { CalorieCounter } from './CalorieCounter';
 import { FinanceTracker } from './FinanceTracker';
 import { PersonalLifeTracker } from './PersonalLifeTracker';
 import { CustomTrackerCard } from './CustomTrackerCard';
@@ -26,6 +28,7 @@ export function MyTrackersView({ onOpenQuickAdd }) {
     { id: 'productivity', label: 'Productivity & Habits', icon: CheckSquare },
     { id: 'study', label: 'Study & Pomodoro', icon: BookOpen },
     { id: 'health', label: 'Health & Wellness', icon: Heart },
+    { id: 'calories', label: 'Calorie Counter', icon: Utensils },
     { id: 'finance', label: 'Money & Treats', icon: DollarSign },
     { id: 'personal', label: 'Personal Life', icon: Compass },
     { id: 'custom', label: 'Custom Trackers', icon: Sparkles },
@@ -60,6 +63,7 @@ export function MyTrackersView({ onOpenQuickAdd }) {
       {subTab === 'productivity' && <ProductivityTracker onOpenQuickAdd={onOpenQuickAdd} />}
       {subTab === 'study' && <StudyTimer />}
       {subTab === 'health' && <HealthTracker />}
+      {subTab === 'calories' && <CalorieCounter />}
       {subTab === 'finance' && <FinanceTracker />}
       {subTab === 'personal' && <PersonalLifeTracker />}
       {subTab === 'custom' && (

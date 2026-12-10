@@ -53,6 +53,11 @@ function createEmptyState() {
       noSpendStreak: 0,
       transactions: [],
     },
+    calorieLog: {
+      dailyGoal: 2000,
+      totalCalories: 0,
+      entries: [],
+    },
   };
 }
 
@@ -550,6 +555,33 @@ export function AppProvider({ children }) {
     setState((prev) => ({ ...prev, space: { ...prev.space, name } }));
   };
 
+  const updateCalorieGoal = async (goalPayload) => {
+    playSound('playSuccess');
+    const body = typeof goalPayload === 'number' ? { dailyGoal: goalPayload } : goalPayload;
+    const updated = await apiRequest('/api/calories/goal', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const addCalorieEntry = async (entry) => {
+    playSound('playCoin');
+    const updated = await apiRequest('/api/calories/entries', {
+      method: 'POST',
+      body: JSON.stringify(entry),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const deleteCalorieEntry = async (id) => {
+    playSound('playPop');
+    const updated = await apiRequest(`/api/calories/entries/${id}`, {
+      method: 'DELETE',
+    });
+    applyWorkspacePayload(updated);
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -606,6 +638,9 @@ export function AppProvider({ children }) {
         addSharedChallenge,
         advanceChallenge,
         updateSpaceName,
+        updateCalorieGoal,
+        addCalorieEntry,
+        deleteCalorieEntry,
         supabaseStatus: backendStatus,
         backendStatus,
       }}

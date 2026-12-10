@@ -9,7 +9,7 @@
 }
 
 .cat-stage-pedestal {
-  background: radial-gradient(circle, #FFF7ED 0%, #FDF0E2 80%);
+  background: var(--color-cream-light);
   border: 3px solid var(--border-pixel);
   border-radius: var(--radius-pixel-card);
   box-shadow: var(--shadow-pixel);

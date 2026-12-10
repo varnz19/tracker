@@ -36,7 +36,7 @@ export function CatWardrobe() {
   const filteredItems = wardrobeItems.filter((i) => i.category === activeTab);
 
   const furColors = ['#B5C99A', '#F9E2AF', '#E29578', '#9FA5B5', '#2B2B36', '#F7CAD0', '#CDB4DB', '#FFFFFF'];
-  const eyeColors = ['#8DA885', '#70A9A1', '#F4A261', '#E68385', '#9D4EDD', '#F2C94C', '#457B9D'];
+  const eyeColors = ['#8DA885', '#70A9A1', '#F4A261', '#E68385', '#7D6B91', '#F2C94C', '#457B9D'];
   const earStyles = ['pointed', 'folded', 'round'];
   const tailStyles = ['fluffy', 'bobtail', 'sleek', 'star'];
   const expressions = ['happy', 'content', 'playful', 'sleepy'];

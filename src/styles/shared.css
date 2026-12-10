@@ -3,7 +3,7 @@
    ==================================================================== */
 
 .shared-hero-card {
-  background: linear-gradient(135deg, #FFF9F2 0%, #FFF0F2 100%);
+  background: var(--color-cream-light);
   border: 3px solid var(--border-pixel);
   border-radius: var(--radius-pixel-card);
   box-shadow: var(--shadow-pixel);
@@ -36,12 +36,6 @@
 .friend-heart-divider {
   font-size: 20px;
   color: var(--color-strawberry-pink);
-  animation: pulseHeart 1.5s infinite;
-}
-
-@keyframes pulseHeart {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.2); }
 }
 
 .invite-code-pill {
@@ -85,7 +79,7 @@
 
 .progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #F4A261, #E76F51);
+  background: var(--color-sage-green);
   transition: width 0.3s ease;
 }
 

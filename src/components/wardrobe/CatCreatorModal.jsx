@@ -135,7 +135,7 @@ export function CatCreatorModal({ isOpen, onClose }) {
     { label: 'Sky Turquoise', hex: '#70A9A1' },
     { label: 'Golden Amber', hex: '#F4A261' },
     { label: 'Ruby Strawberry', hex: '#E68385' },
-    { label: 'Amethyst Violet', hex: '#9D4EDD' },
+    { label: 'Muted Plum', hex: '#7D6B91' },
     { label: 'Topaz Honey', hex: '#F2C94C' },
     { label: 'Deep Ocean', hex: '#457B9D' },
   ];

@@ -5,6 +5,8 @@ import {
   filterVisibleItems,
   calculateRewardPoints,
   calculateCompletionRate,
+  calculateCalorieSummary,
+  calculateBmiAndCalories,
   getLocalDateString,
 } from '../lib/trackerCalculations';
 import { deriveCatFromHabits } from '../lib/catHabitEngine';
@@ -135,5 +137,35 @@ describe('Habit-Based Cat Customisation & Verification', () => {
         app_metadata: { provider: 'email' },
       })
     ).toBe(false);
+  });
+
+  it('calculates daily calorie & macro summary accurately', () => {
+    const entries = [
+      { calories: 420, proteinG: 20, carbsG: 45, fatG: 15 },
+      { calories: 680, proteinG: 35, carbsG: 70, fatG: 22 },
+    ];
+    const summary = calculateCalorieSummary(entries, 2000);
+    expect(summary.consumed).toBe(1100);
+    expect(summary.remaining).toBe(900);
+    expect(summary.overGoal).toBe(false);
+    expect(summary.pct).toBe(55);
+    expect(summary.proteinG).toBe(55);
+    expect(summary.carbsG).toBe(115);
+    expect(summary.fatG).toBe(37);
+  });
+
+  it('calculates BMI and recommended calories when opted in', () => {
+    const res = calculateBmiAndCalories({
+      weightKg: 60,
+      heightCm: 165,
+      age: 25,
+      sex: 'female',
+      activityLevel: 'moderate',
+      weightGoal: 'maintain',
+    });
+    expect(res.bmi).toBe(22);
+    expect(res.bmiCategory).toBe('Normal');
+    expect(res.tdee).toBeGreaterThan(1800);
+    expect(res.recommendedCalories).toBe(res.tdee);
   });
 });
