@@ -1,677 +1,553 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../lib/soundEffects';
-import {
-  CAT_PRESETS,
-  CATALOG_ITEMS,
-  INITIAL_TASKS,
-  INITIAL_HABITS,
-  INITIAL_SHARED_CHALLENGES,
-  ACHIEVEMENTS,
-  CUTE_CAT_DIALOGUES,
-} from '../lib/constants';
-import {
-  calculateLevelFromExp,
-  calculateHabitStreak,
-  getLocalDateString,
-} from '../lib/trackerCalculations';
-import { supabase, isSupabaseConfigured, checkSupabaseConnection } from '../lib/supabase';
+import { deriveCatFromHabits } from '../lib/catHabitEngine';
+import { apiRequest, getStoredToken, setStoredToken } from '../lib/api';
 
 const AppContext = createContext();
 
-const STORAGE_KEY = 'sam_varnz_pixel_cafe_state_v1';
-
-const DEFAULT_USERS = {
-  sam: {
-    id: 'sam-user-id',
-    name: 'Sam',
-    avatarColor: '#E0A899',
-    role: 'owner',
-  },
-  varnz: {
-    id: 'varnz-user-id',
-    name: 'Varnz',
-    avatarColor: '#8DA885',
-    role: 'member',
-  },
-};
+function createEmptyState() {
+  return {
+    space: {
+      id: null,
+      name: 'Our Cozy Pixel Café',
+      inviteCode: '',
+      members: [],
+    },
+    members: [],
+    cats: {},
+    wallets: {},
+    inventory: {},
+    roomLayout: {
+      counter: 'espresso_bar',
+      table: 'wooden_booth',
+      cushion: 'cat_cushion_pink',
+      plant: 'monstera_pot',
+      shelf: 'pastry_shelf',
+      lighting: 'fairy_lamps',
+      rug: 'woven_paw_rug',
+    },
+    tasks: [],
+    habits: [],
+    habitCompletions: [],
+    sharedChallenges: [],
+    achievements: [],
+    customTrackers: [],
+    trackerEntries: [],
+    activityFeed: [],
+    studySessions: [],
+    books: [],
+    bucketList: [],
+    countdowns: [],
+    healthLog: {
+      waterGlasses: 0,
+      sleepHours: 8,
+      currentMood: '',
+      journalNotes: '',
+    },
+    financeLog: {
+      budget: 0,
+      spent: 0,
+      savingsGoal: 0,
+      savingsCurrent: 0,
+      noSpendStreak: 0,
+      transactions: [],
+    },
+  };
+}
 
 export function AppProvider({ children }) {
-  // Load state or fallback to defaults
-  const [activeUserKey, setActiveUserKey] = useState('sam');
-  const [activeTab, setActiveTab] = useState('cafe'); // cafe, trackers, shared, wardrobe, decor, shop, calendar, insights, settings
+  const [activeTab, setActiveTab] = useState('cafe');
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [supabaseStatus, setSupabaseStatus] = useState({
-    configured: isSupabaseConfigured,
+
+  const [authLoading, setAuthLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [authUser, setAuthUser] = useState(null);
+  const [authError, setAuthError] = useState('');
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+
+  const [backendStatus, setBackendStatus] = useState({
     connected: false,
-    message: isSupabaseConfigured ? 'Connecting to Supabase...' : 'Running in Local Cozy Mode (Supabase Ready)',
+    backend: 'Render Node/Express',
+    demoMode: true,
+    googleClientIdConfigured: false,
+    seats: [{ seat: 1, open: true }, { seat: 2, open: true }],
+    message: 'Connecting to backend...',
   });
 
-  // Master State
-  const [state, setState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.warn('Could not read from local storage', e);
+  const [state, setState] = useState(createEmptyState);
+
+  const playSound = useCallback(
+    (soundFn) => {
+      if (soundEnabled && sounds[soundFn]) {
+        sounds[soundFn]();
+      }
+    },
+    [soundEnabled]
+  );
+
+  const applyWorkspacePayload = useCallback((payload) => {
+    if (!payload) return;
+    if (payload.needsOnboarding) {
+      setNeedsOnboarding(true);
+      setState(createEmptyState());
+      return;
     }
+    setNeedsOnboarding(false);
+    setState((prev) => ({
+      ...prev,
+      ...payload,
+    }));
+  }, []);
 
-    return {
-      space: {
-        id: 'space-cozy-cafe',
-        name: 'Sam & Varnz ♡ Pixel Café',
-        inviteCode: 'COZY-SAM-VARNZ',
-        members: ['sam-user-id', 'varnz-user-id'],
-      },
-      cats: {
-        'sam-user-id': {
-          id: 'cat-sam',
-          userId: 'sam-user-id',
-          name: 'Mochi',
-          furPreset: 'cream_puff',
-          furColor: '#F9E2AF',
-          furPattern: 'tabby',
-          eyeColor: '#8DA885',
-          earStyle: 'pointed',
-          tailStyle: 'fluffy',
-          expression: 'happy',
-          level: 3,
-          exp: 240,
-          equipped: {
-            clothing: 'cafe_apron',
-            headwear: 'strawberry_beret',
-            accessory: 'bell_collar',
-          },
-          personality: 'Playful barista cat who bakes strawberry scones',
-        },
-        'varnz-user-id': {
-          id: 'cat-varnz',
-          userId: 'varnz-user-id',
-          name: 'Boba',
-          furPreset: 'strawberry_calico',
-          furColor: '#F7CAD0',
-          furPattern: 'calico',
-          eyeColor: '#E68385',
-          earStyle: 'folded',
-          tailStyle: 'fluffy',
-          expression: 'playful',
-          level: 3,
-          exp: 210,
-          equipped: {
-            clothing: 'strawberry_hoodie',
-            headwear: 'frog_beanie',
-            accessory: 'heart_glasses',
-          },
-          personality: 'Sweet cozy kitten obsessed with matcha and books',
-        },
-      },
-      wallets: {
-        'sam-user-id': { balance: 145, totalEarned: 350 },
-        'varnz-user-id': { balance: 160, totalEarned: 380 },
-      },
-      inventory: {
-        'sam-user-id': [
-          'cafe_apron',
-          'cozy_knit_sweater',
-          'strawberry_beret',
-          'bell_collar',
-          'espresso_bar',
-          'wooden_booth',
-          'cat_cushion_pink',
-          'monstera_pot',
-          'fairy_lamps',
-          'woven_paw_rug',
-        ],
-        'varnz-user-id': [
-          'cafe_apron',
-          'strawberry_hoodie',
-          'strawberry_beret',
-          'frog_beanie',
-          'heart_glasses',
-          'bell_collar',
-          'espresso_bar',
-          'wooden_booth',
-          'cat_cushion_pink',
-          'monstera_pot',
-          'fairy_lamps',
-          'woven_paw_rug',
-        ],
-      },
-      roomLayout: {
-        counter: 'espresso_bar',
-        table: 'wooden_booth',
-        cushion: 'cat_cushion_pink',
-        plant: 'monstera_pot',
-        shelf: 'pastry_shelf',
-        lighting: 'fairy_lamps',
-        rug: 'woven_paw_rug',
-      },
-      tasks: INITIAL_TASKS,
-      habits: INITIAL_HABITS,
-      habitCompletions: [
-        { habitId: 'habit-1', userId: 'sam-user-id', date: getLocalDateString() },
-        { habitId: 'habit-2', userId: 'varnz-user-id', date: getLocalDateString() },
-      ],
-      sharedChallenges: INITIAL_SHARED_CHALLENGES,
-      achievements: ['first_sip', 'fashion_icon'],
-      customTrackers: [
-        {
-          id: 'custom-1',
-          userId: 'sam-user-id',
-          name: 'Daily Matcha Latte',
-          category: 'health',
-          visibility: 'shared',
-          trackingType: 'checkbox',
-          unit: 'cup',
-          targetValue: 1,
-          frequency: 'daily',
-          icon: 'Coffee',
-          color: '#84A98C',
-          contributesRewards: true,
-        },
-        {
-          id: 'custom-2',
-          userId: 'varnz-user-id',
-          name: 'Study Focus Timer',
-          category: 'study',
-          visibility: 'shared',
-          trackingType: 'duration',
-          unit: 'mins',
-          targetValue: 60,
-          frequency: 'daily',
-          icon: 'Clock',
-          color: '#D4A373',
-          contributesRewards: true,
-        },
-      ],
-      trackerEntries: [
-        {
-          id: 'entry-1',
-          trackerId: 'custom-1',
-          userId: 'sam-user-id',
-          date: getLocalDateString(),
-          valueBoolean: true,
-          notes: 'Ceremonial grade with oat milk ♡',
-        },
-      ],
-      activityFeed: [
-        {
-          id: 'act-1',
-          userId: 'sam-user-id',
-          userName: 'Sam',
-          text: 'completed “Prep morning cinnamon bun dough”',
-          badge: '+15 🐾',
-          time: '30m ago',
-          icon: 'CheckCircle2',
-        },
-        {
-          id: 'act-2',
-          userId: 'varnz-user-id',
-          userName: 'Varnz',
-          text: 'equipped Strawberry Hoodie & Frog Beanie!',
-          badge: 'Fashion ✨',
-          time: '1h ago',
-          icon: 'Sparkles',
-        },
-        {
-          id: 'act-3',
-          userId: 'sam-user-id',
-          userName: 'Sam',
-          text: 'drank morning hydration glass (500ml)',
-          badge: '+10 🐾',
-          time: '2h ago',
-          icon: 'Droplets',
-        },
-      ],
-      healthLog: {
-        waterGlasses: 5,
-        sleepHours: 7.5,
-        currentMood: 'happy',
-        journalNotes: 'Woke up feeling peaceful. Excited to bake pastries with Varnz!',
-      },
-      financeLog: {
-        budget: 50,
-        spent: 14.5,
-        savingsGoal: 500,
-        savingsCurrent: 320,
-        noSpendStreak: 3,
-        transactions: [
-          { id: 'tx-1', title: 'Oat Milk & Cinnamon', amount: 8.5, type: 'expense', category: 'café' },
-          { id: 'tx-2', title: 'Cozy Notebook', amount: 6.0, type: 'expense', category: 'stationery' },
-        ],
-      },
-    };
-  });
-
-  // Save changes to localStorage
-  useEffect(() => {
+  const refreshHealth = useCallback(async () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      console.warn('LocalStorage save failed', e);
-    }
-  }, [state]);
-
-  // Check Supabase connection on load
-  useEffect(() => {
-    if (isSupabaseConfigured) {
-      checkSupabaseConnection().then((res) => {
-        setSupabaseStatus({
-          configured: true,
-          connected: res.connected,
-          message: res.message,
-        });
+      const h = await apiRequest('/api/health');
+      setBackendStatus({
+        connected: Boolean(h.ok),
+        backend: h.backend || 'Render Node/Express + SQLite',
+        demoMode: Boolean(h.demoMode),
+        googleClientIdConfigured: Boolean(h.googleClientIdConfigured),
+        allowedEmailsCount: h.allowedEmailsCount || 0,
+        registeredUsersCount: h.registeredUsersCount || 0,
+        maxUsers: h.maxUsers || 2,
+        seats: h.seats || [],
+        message: 'Connected to Render Node/Express Backend',
       });
+    } catch (err) {
+      setBackendStatus((prev) => ({
+        ...prev,
+        connected: false,
+        message: err.message || 'Backend unreachable',
+      }));
     }
   }, []);
 
-  const currentUser = DEFAULT_USERS[activeUserKey];
-  const peerUser = activeUserKey === 'sam' ? DEFAULT_USERS.varnz : DEFAULT_USERS.sam;
-  const currentCat = state.cats[currentUser.id];
+  const loadWorkspaceData = useCallback(async () => {
+    setDataLoading(true);
+    try {
+      const data = await apiRequest('/api/workspace');
+      applyWorkspacePayload(data);
+    } catch (err) {
+      console.error('Failed to load workspace:', err);
+    } finally {
+      setDataLoading(false);
+    }
+  }, [applyWorkspacePayload]);
+
+  // Initial session & backend check
+  useEffect(() => {
+    let mounted = true;
+    async function init() {
+      await refreshHealth();
+      const token = getStoredToken();
+      if (!token) {
+        if (mounted) setAuthLoading(false);
+        return;
+      }
+
+      try {
+        const me = await apiRequest('/api/auth/me');
+        if (!mounted) return;
+        setAuthUser(me.user);
+        await loadWorkspaceData();
+      } catch {
+        setStoredToken('');
+        if (mounted) {
+          setAuthUser(null);
+          setState(createEmptyState());
+        }
+      } finally {
+        if (mounted) setAuthLoading(false);
+      }
+    }
+    init();
+    return () => {
+      mounted = false;
+    };
+  }, [refreshHealth, loadWorkspaceData]);
+
+  // Periodic background sync when signed in so both seats see updates
+  useEffect(() => {
+    if (!authUser || needsOnboarding) return undefined;
+    const interval = setInterval(() => {
+      apiRequest('/api/workspace')
+        .then((data) => applyWorkspacePayload(data))
+        .catch(() => {});
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [authUser, needsOnboarding, applyWorkspacePayload]);
+
+  const signInWithGoogleToken = async (idToken) => {
+    setAuthError('');
+    try {
+      const res = await apiRequest('/api/auth/google', {
+        method: 'POST',
+        body: JSON.stringify({ idToken }),
+      });
+      setStoredToken(res.token);
+      setAuthUser(res.user);
+      await loadWorkspaceData();
+      await refreshHealth();
+      return { success: true };
+    } catch (err) {
+      setAuthError(err.message || 'Google verification failed.');
+      return { success: false, message: err.message };
+    }
+  };
+
+  const signInDemoSeat = async (seat) => {
+    setAuthError('');
+    try {
+      const res = await apiRequest('/api/auth/demo', {
+        method: 'POST',
+        body: JSON.stringify({ seat }),
+      });
+      setStoredToken(res.token);
+      setAuthUser(res.user);
+      await loadWorkspaceData();
+      await refreshHealth();
+      return { success: true };
+    } catch (err) {
+      setAuthError(err.message || 'Could not enter demo seat.');
+      return { success: false, message: err.message };
+    }
+  };
+
+  const signOut = async () => {
+    setStoredToken('');
+    setAuthUser(null);
+    setAuthError('');
+    setNeedsOnboarding(false);
+    setState(createEmptyState());
+    await refreshHealth();
+  };
+
+  const completeOnboarding = async (payload) => {
+    try {
+      const data = await apiRequest('/api/onboarding', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      applyWorkspacePayload(data);
+      await refreshHealth();
+      return { success: true };
+    } catch (err) {
+      return { success: false, message: err.message || 'Setup failed' };
+    }
+  };
+
+  const isAuthorized = Boolean(authUser && !authError);
+
+  const currentUser =
+    state.members.find((m) => m.id === authUser?.id) ||
+    (authUser
+      ? {
+          id: authUser.id,
+          name: authUser.name || authUser.email?.split('@')[0] || 'You',
+          email: authUser.email || '',
+          role: 'member',
+          initialGoal: {},
+        }
+      : { id: '', name: '', email: '', role: 'member', initialGoal: {} });
+
+  const partnerUser = state.members.find((m) => m.id !== currentUser.id) || null;
+  const currentCat = state.cats[currentUser.id] || null;
+  const partnerCat = partnerUser ? state.cats[partnerUser.id] || null : null;
   const currentWallet = state.wallets[currentUser.id] || { balance: 0, totalEarned: 0 };
   const currentInventory = state.inventory[currentUser.id] || [];
 
-  // Helper sound wrapper
-  const playSound = (soundFn) => {
-    if (soundEnabled && sounds[soundFn]) {
-      sounds[soundFn]();
-    }
-  };
+  const syncCatWithHabits = async (
+    overrideGoal = null,
+    explicitApplyAll = false,
+    nextWorkspace = null
+  ) => {
+    const srcState = nextWorkspace || state;
+    const cat = srcState.cats?.[currentUser.id];
+    if (!currentUser.id || !cat) return;
 
-  // Switch between Sam and Varnz for seamless dual-friend testing
-  const switchUser = (userKey) => {
-    if (userKey === 'sam' || userKey === 'varnz') {
-      setActiveUserKey(userKey);
-      playSound('playPop');
-    }
-  };
-
-  // Award Paw Points securely
-  const awardPawPoints = (amount, reason, notify = true) => {
-    playSound('playCoin');
-    setState((prev) => {
-      const userWallet = prev.wallets[currentUser.id] || { balance: 0, totalEarned: 0 };
-      const newBalance = userWallet.balance + amount;
-      const newTotal = userWallet.totalEarned + Math.max(0, amount);
-
-      const userCat = prev.cats[currentUser.id];
-      const newExp = (userCat?.exp || 0) + Math.max(0, amount);
-      const { level } = calculateLevelFromExp(newExp);
-
-      const newActivity = {
-        id: 'act-' + Date.now(),
-        userId: currentUser.id,
-        userName: currentUser.name,
-        text: reason,
-        badge: `+${amount} 🐾`,
-        time: 'Just now',
-        icon: 'PawPrint',
-      };
-
-      return {
-        ...prev,
-        wallets: {
-          ...prev.wallets,
-          [currentUser.id]: {
-            balance: newBalance,
-            totalEarned: newTotal,
-          },
-        },
-        cats: {
-          ...prev.cats,
-          [currentUser.id]: {
-            ...userCat,
-            exp: newExp,
-            level: level,
-          },
-        },
-        activityFeed: [newActivity, ...prev.activityFeed.slice(0, 19)],
-      };
+    const member = (srcState.members || []).find((m) => m.id === currentUser.id);
+    const goal = overrideGoal || member?.initialGoal || {};
+    const derived = deriveCatFromHabits({
+      initialGoal: goal,
+      habits: srcState.habits || [],
+      habitCompletions: srcState.habitCompletions || [],
+      healthLog: srcState.healthLog || {},
+      userId: currentUser.id,
     });
+
+    const catData = explicitApplyAll
+      ? { ...derived.suggestedLook }
+      : {
+          expression: derived.recommendedExpression,
+          habitAffinity: derived.dominantCategory,
+          goalMotto: goal.title || cat.goalMotto || '',
+          personality: derived.generatedPersonality,
+          tailStyle: derived.bestStreak >= 7 ? 'star' : cat.tailStyle,
+        };
+
+    const updated = await apiRequest('/api/cat', {
+      method: 'PUT',
+      body: JSON.stringify({ catData, initialGoal: overrideGoal || undefined }),
+    });
+    applyWorkspacePayload(updated);
   };
 
-  // Purchase Shop Item
-  const purchaseItem = (itemId) => {
-    const item = CATALOG_ITEMS.find((i) => i.id === itemId);
-    if (!item) return { success: false, message: 'Item not found' };
-
-    const owned = currentInventory.includes(itemId);
-    if (owned) return { success: false, message: 'Already owned!' };
-
-    if (currentWallet.balance < item.costPaws) {
-      playSound('playPop');
-      return { success: false, message: `Not enough paws! Need ${item.costPaws} 🐾` };
+  const awardPawPoints = async (_amount, reason, eventType = 'reward') => {
+    if (eventType === 'cheer') {
+      const updated = await apiRequest('/api/cheer', {
+        method: 'POST',
+        body: JSON.stringify({ partnerName: partnerUser?.name || 'Partner' }),
+      });
+      applyWorkspacePayload(updated);
+      playSound('playCoin');
+      return;
     }
+    if (reason) playSound('playCoin');
+  };
 
-    playSound('playSuccess');
+  const purchaseItem = async (itemId) => {
     try {
-      confetti({ particleCount: 35, spread: 60, origin: { y: 0.7 } });
-    } catch (_) {}
-
-    setState((prev) => {
-      const userWallet = prev.wallets[currentUser.id];
-      const newBalance = userWallet.balance - item.costPaws;
-
-      const newInv = [...(prev.inventory[currentUser.id] || []), itemId];
-
-      const newActivity = {
-        id: 'act-' + Date.now(),
-        userId: currentUser.id,
-        userName: currentUser.name,
-        text: `unlocked ${item.name}!`,
-        badge: 'Shop 🛍️',
-        time: 'Just now',
-        icon: 'Sparkles',
-      };
-
-      return {
-        ...prev,
-        wallets: {
-          ...prev.wallets,
-          [currentUser.id]: {
-            ...userWallet,
-            balance: newBalance,
-          },
-        },
-        inventory: {
-          ...prev.inventory,
-          [currentUser.id]: newInv,
-        },
-        activityFeed: [newActivity, ...prev.activityFeed.slice(0, 19)],
-      };
-    });
-
-    return { success: true, message: `Successfully purchased ${item.name}!` };
+      const res = await apiRequest('/api/shop/purchase', {
+        method: 'POST',
+        body: JSON.stringify({ itemId }),
+      });
+      if (res.workspace) applyWorkspacePayload(res.workspace);
+      playSound('playSuccess');
+      try {
+        confetti({ particleCount: 35, spread: 60, origin: { y: 0.7 } });
+      } catch {
+        // ignore confetti error
+      }
+      return { success: true, message: res.message };
+    } catch (err) {
+      playSound('playPop');
+      return { success: false, message: err.message };
+    }
   };
 
-  // Equip Item on active cat
-  const equipItem = (category, itemId) => {
+  const equipItem = async (category, itemId) => {
     playSound('playPop');
-    setState((prev) => {
-      const cat = prev.cats[currentUser.id];
-      const newEquipped = {
-        ...cat.equipped,
-        [category]: itemId,
-      };
-
-      return {
-        ...prev,
-        cats: {
-          ...prev.cats,
-          [currentUser.id]: {
-            ...cat,
-            equipped: newEquipped,
-          },
-        },
-      };
+    if (!currentCat) return;
+    const newEquipped = { ...currentCat.equipped, [category]: itemId };
+    const updated = await apiRequest('/api/cat', {
+      method: 'PUT',
+      body: JSON.stringify({ catData: { equipped: newEquipped } }),
     });
+    applyWorkspacePayload(updated);
   };
 
-  // Update Cat Appearance & Info
-  const updateCat = (catData) => {
+  const updateCat = async (catData, initialGoalUpdate = null) => {
     playSound('playSuccess');
-    setState((prev) => ({
-      ...prev,
-      cats: {
-        ...prev.cats,
-        [currentUser.id]: {
-          ...prev.cats[currentUser.id],
-          ...catData,
-        },
-      },
-    }));
+    const updated = await apiRequest('/api/cat', {
+      method: 'PUT',
+      body: JSON.stringify({ catData, initialGoal: initialGoalUpdate }),
+    });
+    applyWorkspacePayload(updated);
   };
 
-  // Toggle Task Completion
-  const toggleTask = (taskId) => {
+  const addTask = async (taskData) => {
+    playSound('playPop');
+    const updated = await apiRequest('/api/tasks', {
+      method: 'POST',
+      body: JSON.stringify(taskData),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const toggleTask = async (taskId) => {
     const task = state.tasks.find((t) => t.id === taskId);
-    if (!task) return;
-
-    const willComplete = !task.isCompleted;
-
+    const willComplete = task ? !task.isCompleted : false;
+    const updated = await apiRequest(`/api/tasks/${taskId}/toggle`, {
+      method: 'PATCH',
+    });
+    applyWorkspacePayload(updated);
     if (willComplete) {
       playSound('playSuccess');
       try {
         confetti({ particleCount: 25, spread: 50, origin: { y: 0.8 } });
-      } catch (_) {}
-      awardPawPoints(task.pointsAwarded || 15, `completed task "${task.title}"`);
+      } catch {
+        // ignore
+      }
     } else {
       playSound('playPop');
     }
-
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) =>
-        t.id === taskId
-          ? {
-              ...t,
-              isCompleted: willComplete,
-              completedAt: willComplete ? new Date().toISOString() : null,
-            }
-          : t
-      ),
-    }));
   };
 
-  // Add a new Task
-  const addTask = (taskData) => {
+  const deleteTask = async (taskId) => {
     playSound('playPop');
-    const newTask = {
-      id: 'task-' + Date.now(),
-      userId: currentUser.id,
-      title: taskData.title,
-      description: taskData.description || '',
-      priority: taskData.priority || 'medium',
-      category: taskData.category || 'productivity',
-      dueDate: taskData.dueDate || getLocalDateString(),
-      isRecurring: Boolean(taskData.isRecurring),
-      recurrencePattern: taskData.recurrencePattern || 'none',
-      visibility: taskData.visibility || 'personal',
-      isCompleted: false,
-      completedAt: null,
-      pointsAwarded: 15,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      tasks: [newTask, ...prev.tasks],
-    }));
+    const updated = await apiRequest(`/api/tasks/${taskId}`, { method: 'DELETE' });
+    applyWorkspacePayload(updated);
   };
 
-  // Delete Task
-  const deleteTask = (taskId) => {
+  const addHabit = async (habitData) => {
     playSound('playPop');
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.filter((t) => t.id !== taskId),
-    }));
-  };
-
-  // Log Habit Completion for Date
-  const toggleHabitForDate = (habitId, dateStr = getLocalDateString()) => {
-    const isDone = state.habitCompletions.some(
-      (c) => c.habitId === habitId && c.date === dateStr && c.userId === currentUser.id
-    );
-
-    if (!isDone) {
-      playSound('playCoin');
-      awardPawPoints(10, 'completed daily habit check-in');
-      setState((prev) => {
-        const habit = prev.habits.find((h) => h.id === habitId);
-        const newCompletions = [
-          ...prev.habitCompletions,
-          { habitId, userId: currentUser.id, date: dateStr },
-        ];
-        const userDates = newCompletions
-          .filter((c) => c.habitId === habitId && c.userId === currentUser.id)
-          .map((c) => c.date);
-        const streak = calculateHabitStreak(userDates);
-
-        return {
-          ...prev,
-          habitCompletions: newCompletions,
-          habits: prev.habits.map((h) =>
-            h.id === habitId
-              ? {
-                  ...h,
-                  streakCount: streak,
-                  bestStreak: Math.max(h.bestStreak || 0, streak),
-                }
-              : h
-          ),
-        };
-      });
-    } else {
-      playSound('playPop');
-      setState((prev) => {
-        const newCompletions = prev.habitCompletions.filter(
-          (c) => !(c.habitId === habitId && c.date === dateStr && c.userId === currentUser.id)
-        );
-        const userDates = newCompletions
-          .filter((c) => c.habitId === habitId && c.userId === currentUser.id)
-          .map((c) => c.date);
-        const streak = calculateHabitStreak(userDates);
-
-        return {
-          ...prev,
-          habitCompletions: newCompletions,
-          habits: prev.habits.map((h) =>
-            h.id === habitId ? { ...h, streakCount: streak } : h
-          ),
-        };
-      });
-    }
-  };
-
-  // Add Habit
-  const addHabit = (habitData) => {
-    playSound('playPop');
-    const newHabit = {
-      id: 'habit-' + Date.now(),
-      userId: currentUser.id,
-      title: habitData.title,
-      icon: habitData.icon || 'Sparkles',
-      color: habitData.color || '#8DA885',
-      targetDaysPerWeek: habitData.targetDaysPerWeek || 7,
-      visibility: habitData.visibility || 'personal',
-      streakCount: 0,
-      bestStreak: 0,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      habits: [...prev.habits, newHabit],
-    }));
-  };
-
-  // Add Custom Tracker
-  const addCustomTracker = (trackerData) => {
-    playSound('playPop');
-    const newTracker = {
-      id: 'custom-' + Date.now(),
-      userId: currentUser.id,
-      name: trackerData.name,
-      category: trackerData.category || 'personal',
-      visibility: trackerData.visibility || 'personal',
-      trackingType: trackerData.trackingType || 'number',
-      unit: trackerData.unit || '',
-      targetValue: trackerData.targetValue || 10,
-      frequency: trackerData.frequency || 'daily',
-      icon: trackerData.icon || 'Heart',
-      color: trackerData.color || '#E68385',
-      contributesRewards: Boolean(trackerData.contributesRewards),
-    };
-
-    setState((prev) => ({
-      ...prev,
-      customTrackers: [...prev.customTrackers, newTracker],
-    }));
-  };
-
-  // Log Custom Tracker Entry
-  const logTrackerEntry = (trackerId, entryData) => {
-    playSound('playSuccess');
-    const newEntry = {
-      id: 'entry-' + Date.now(),
-      trackerId,
-      userId: currentUser.id,
-      date: getLocalDateString(),
-      ...entryData,
-    };
-
-    awardPawPoints(10, 'logged custom tracker progress');
-
-    setState((prev) => ({
-      ...prev,
-      trackerEntries: [newEntry, ...prev.trackerEntries],
-    }));
-  };
-
-  // Update Café Room Furniture Placement
-  const updateRoomSlot = (slotKey, itemId) => {
-    playSound('playPop');
-    setState((prev) => ({
-      ...prev,
-      roomLayout: {
-        ...prev.roomLayout,
-        [slotKey]: itemId,
-      },
-    }));
-  };
-
-  // Update Health / Wellness Log
-  const updateHealthLog = (data) => {
-    setState((prev) => ({
-      ...prev,
-      healthLog: {
-        ...prev.healthLog,
-        ...data,
-      },
-    }));
-  };
-
-  // Add Finance Transaction
-  const addFinanceTransaction = (tx) => {
-    playSound('playCoin');
-    setState((prev) => {
-      const isExpense = tx.type === 'expense';
-      const newSpent = isExpense ? prev.financeLog.spent + tx.amount : prev.financeLog.spent;
-      return {
-        ...prev,
-        financeLog: {
-          ...prev.financeLog,
-          spent: newSpent,
-          transactions: [
-            { id: 'tx-' + Date.now(), ...tx },
-            ...prev.financeLog.transactions,
-          ],
-        },
-      };
+    const updated = await apiRequest('/api/habits', {
+      method: 'POST',
+      body: JSON.stringify(habitData),
     });
+    applyWorkspacePayload(updated);
+    await syncCatWithHabits(null, false, updated);
   };
 
-  // Increment Challenge Count
-  const advanceChallenge = (challengeId) => {
+  const deleteHabit = async (habitId) => {
+    playSound('playPop');
+    const updated = await apiRequest(`/api/habits/${habitId}`, { method: 'DELETE' });
+    applyWorkspacePayload(updated);
+    await syncCatWithHabits(null, false, updated);
+  };
+
+  const toggleHabitForDate = async (habitId, dateStr) => {
+    const updated = await apiRequest(`/api/habits/${habitId}/toggle`, {
+      method: 'POST',
+      body: JSON.stringify({ dateStr }),
+    });
+    playSound('playCoin');
+    applyWorkspacePayload(updated);
+    await syncCatWithHabits(null, false, updated);
+  };
+
+  const addCustomTracker = async (trackerData) => {
+    playSound('playPop');
+    const updated = await apiRequest('/api/trackers', {
+      method: 'POST',
+      body: JSON.stringify(trackerData),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const logTrackerEntry = async (trackerId, entryData) => {
     playSound('playSuccess');
-    setState((prev) => ({
-      ...prev,
-      sharedChallenges: prev.sharedChallenges.map((c) => {
-        if (c.id !== challengeId) return c;
-        const newCount = Math.min(c.targetCount, c.currentCount + 1);
-        const finished = newCount >= c.targetCount;
-        if (finished && !c.isCompleted) {
-          awardPawPoints(c.rewardPoints, `completed shared challenge "${c.title}"!`);
-          try {
-            confetti({ particleCount: 50, spread: 80, origin: { y: 0.5 } });
-          } catch (_) {}
-        }
-        return {
-          ...c,
-          currentCount: newCount,
-          isCompleted: finished,
-        };
-      }),
-    }));
+    const updated = await apiRequest(`/api/trackers/${trackerId}/entries`, {
+      method: 'POST',
+      body: JSON.stringify(entryData),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const updateRoomSlot = async (slotKey, itemId) => {
+    playSound('playPop');
+    const nextLayout = { ...state.roomLayout, [slotKey]: itemId };
+    const updated = await apiRequest('/api/room', {
+      method: 'PUT',
+      body: JSON.stringify({ roomLayout: nextLayout }),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const updateHealthLog = async (data) => {
+    const updated = await apiRequest('/api/health-log', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    applyWorkspacePayload(updated);
+    await syncCatWithHabits(null, false, updated);
+  };
+
+  const updateFinanceSettings = async (updates) => {
+    playSound('playSuccess');
+    const updated = await apiRequest('/api/finance/settings', {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const addFinanceTransaction = async (tx) => {
+    playSound('playCoin');
+    const updated = await apiRequest('/api/finance/transactions', {
+      method: 'POST',
+      body: JSON.stringify(tx),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const logStudySession = async ({ subject, durationMinutes = 25 }) => {
+    const updated = await apiRequest('/api/study-sessions', {
+      method: 'POST',
+      body: JSON.stringify({ subject, durationMinutes }),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const addBook = async (bookData) => {
+    playSound('playPop');
+    const updated = await apiRequest('/api/books', {
+      method: 'POST',
+      body: JSON.stringify(bookData),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const toggleBookFinished = async (bookId) => {
+    playSound('playSuccess');
+    const updated = await apiRequest(`/api/books/${bookId}/toggle`, { method: 'PATCH' });
+    applyWorkspacePayload(updated);
+  };
+
+  const deleteBook = async (bookId) => {
+    playSound('playPop');
+    const updated = await apiRequest(`/api/books/${bookId}`, { method: 'DELETE' });
+    applyWorkspacePayload(updated);
+  };
+
+  const addBucketItem = async (text) => {
+    playSound('playPop');
+    const updated = await apiRequest('/api/bucket-list', {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const toggleBucketItem = async (itemId) => {
+    playSound('playSuccess');
+    const updated = await apiRequest(`/api/bucket-list/${itemId}/toggle`, { method: 'PATCH' });
+    applyWorkspacePayload(updated);
+  };
+
+  const deleteBucketItem = async (itemId) => {
+    playSound('playPop');
+    const updated = await apiRequest(`/api/bucket-list/${itemId}`, { method: 'DELETE' });
+    applyWorkspacePayload(updated);
+  };
+
+  const addCountdown = async (cd) => {
+    playSound('playPop');
+    const updated = await apiRequest('/api/countdowns', {
+      method: 'POST',
+      body: JSON.stringify(cd),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const deleteCountdown = async (id) => {
+    playSound('playPop');
+    const updated = await apiRequest(`/api/countdowns/${id}`, { method: 'DELETE' });
+    applyWorkspacePayload(updated);
+  };
+
+  const addSharedChallenge = async (chal) => {
+    playSound('playPop');
+    const updated = await apiRequest('/api/challenges', {
+      method: 'POST',
+      body: JSON.stringify(chal),
+    });
+    applyWorkspacePayload(updated);
+  };
+
+  const advanceChallenge = async (challengeId) => {
+    playSound('playSuccess');
+    const updated = await apiRequest(`/api/challenges/${challengeId}/advance`, { method: 'POST' });
+    applyWorkspacePayload(updated);
+  };
+
+  const updateSpaceName = async (name) => {
+    await apiRequest('/api/space/name', {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    });
+    setState((prev) => ({ ...prev, space: { ...prev.space, name } }));
   };
 
   return (
@@ -679,11 +555,21 @@ export function AppProvider({ children }) {
       value={{
         state,
         setState,
-        activeUserKey,
-        setActiveUserKey,
+        authLoading,
+        dataLoading,
+        authUser,
+        authError,
+        isAuthorized,
+        needsOnboarding,
+        signInWithGoogleToken,
+        signInDemoSeat,
+        signOut,
+        completeOnboarding,
+        refreshSpace: loadWorkspaceData,
         currentUser,
-        peerUser,
+        partnerUser,
         currentCat,
+        partnerCat,
         currentWallet,
         currentInventory,
         activeTab,
@@ -691,23 +577,37 @@ export function AppProvider({ children }) {
         soundEnabled,
         setSoundEnabled,
         playSound,
-        switchUser,
         awardPawPoints,
         purchaseItem,
         equipItem,
         updateCat,
+        syncCatWithHabits,
         toggleTask,
         addTask,
         deleteTask,
         toggleHabitForDate,
         addHabit,
+        deleteHabit,
         addCustomTracker,
         logTrackerEntry,
         updateRoomSlot,
         updateHealthLog,
+        updateFinanceSettings,
         addFinanceTransaction,
+        logStudySession,
+        addBook,
+        toggleBookFinished,
+        deleteBook,
+        addBucketItem,
+        toggleBucketItem,
+        deleteBucketItem,
+        addCountdown,
+        deleteCountdown,
+        addSharedChallenge,
         advanceChallenge,
-        supabaseStatus,
+        updateSpaceName,
+        supabaseStatus: backendStatus,
+        backendStatus,
       }}
     >
       {children}

@@ -1,22 +1,21 @@
 import React, { useState } from 'react';
-import { Plus, Heart, Sparkles } from 'lucide-react';
+import { Plus, LogOut, ShieldCheck, Users } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PixelCatSprite } from '../../lib/catSprites';
 
 export function TopHeader({ onOpenQuickAdd, onOpenCatCreator }) {
   const {
     currentUser,
-    activeUserKey,
-    switchUser,
+    partnerUser,
+    currentCat,
+    partnerCat,
     currentWallet,
     state,
+    signOut,
     playSound,
   } = useApp();
 
   const [catCheer, setCatCheer] = useState(null);
-
-  const samCat = state.cats['sam-user-id'];
-  const varnzCat = state.cats['varnz-user-id'];
 
   const todayFormatted = new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
@@ -45,10 +44,10 @@ export function TopHeader({ onOpenQuickAdd, onOpenCatCreator }) {
           </div>
         </div>
 
-        {/* Cats visible right on top of the screen! */}
+        {/* Cats visible right on top of the screen */}
         <div
           className="header-cats-stage"
-          title="Click to snuggle or customize cats!"
+          title="Click to snuggle or customize your cat!"
         >
           {catCheer && (
             <div className="header-cat-bubble">
@@ -56,66 +55,72 @@ export function TopHeader({ onOpenQuickAdd, onOpenCatCreator }) {
             </div>
           )}
 
-          {/* Sam's Mini Cat on Top */}
+          {/* Current User's Mini Cat */}
           <div
             className="header-mini-cat"
-            onClick={() => handleTopCatClick(samCat?.name || "Sam's Cat")}
+            onClick={() => handleTopCatClick(currentCat?.name || 'Your Cat')}
           >
             <PixelCatSprite
-              furColor={samCat?.furColor}
-              furPattern={samCat?.furPattern}
-              eyeColor={samCat?.eyeColor}
-              earStyle={samCat?.earStyle}
-              tailStyle={samCat?.tailStyle}
-              expression={samCat?.expression}
-              equipped={samCat?.equipped}
+              furColor={currentCat?.furColor}
+              furPattern={currentCat?.furPattern}
+              eyeColor={currentCat?.eyeColor}
+              earStyle={currentCat?.earStyle}
+              tailStyle={currentCat?.tailStyle}
+              expression={currentCat?.expression}
+              equipped={currentCat?.equipped}
               pose="idle"
               size={36}
             />
-            <span className="header-cat-nametag">{samCat?.name || 'Mochi'}</span>
+            <span className="header-cat-nametag">{currentCat?.name || 'My Cat'}</span>
           </div>
 
-          {/* Heart Connection between them */}
-          <span className="header-cats-heart" onClick={onOpenCatCreator}>♡</span>
+          <span className="header-cats-heart" onClick={onOpenCatCreator} title="Customize your cat">
+            ♡
+          </span>
 
-          {/* Varnz's Mini Cat on Top */}
-          <div
-            className="header-mini-cat"
-            onClick={() => handleTopCatClick(varnzCat?.name || "Varnz's Cat")}
-          >
-            <PixelCatSprite
-              furColor={varnzCat?.furColor}
-              furPattern={varnzCat?.furPattern}
-              eyeColor={varnzCat?.eyeColor}
-              earStyle={varnzCat?.earStyle}
-              tailStyle={varnzCat?.tailStyle}
-              expression={varnzCat?.expression}
-              equipped={varnzCat?.equipped}
-              pose="idle"
-              flip={true}
-              size={36}
-            />
-            <span className="header-cat-nametag">{varnzCat?.name || 'Boba'}</span>
-          </div>
+          {/* Partner's Mini Cat (only if 2nd user has joined) */}
+          {partnerUser && partnerCat ? (
+            <div
+              className="header-mini-cat"
+              onClick={() => handleTopCatClick(partnerCat?.name || `${partnerUser.name}'s Cat`)}
+            >
+              <PixelCatSprite
+                furColor={partnerCat?.furColor}
+                furPattern={partnerCat?.furPattern}
+                eyeColor={partnerCat?.eyeColor}
+                earStyle={partnerCat?.earStyle}
+                tailStyle={partnerCat?.tailStyle}
+                expression={partnerCat?.expression}
+                equipped={partnerCat?.equipped}
+                pose="idle"
+                flip={true}
+                size={36}
+              />
+              <span className="header-cat-nametag">{partnerCat?.name}</span>
+            </div>
+          ) : (
+            <span className="header-cat-nametag" style={{ color: 'var(--text-muted)', paddingRight: '4px' }}>
+              1/2 Joined
+            </span>
+          )}
         </div>
       </div>
 
       {/* Right Controls */}
       <div className="header-right">
-        {/* Instant Friend Switcher */}
-        <div className="user-switch-pill" title="Switch between Sam and Varnz">
-          <button
-            className={`user-switch-btn ${activeUserKey === 'sam' ? 'active' : ''}`}
-            onClick={() => switchUser('sam')}
-          >
-            ☕ Sam
-          </button>
-          <button
-            className={`user-switch-btn ${activeUserKey === 'varnz' ? 'active' : ''}`}
-            onClick={() => switchUser('varnz')}
-          >
-            🍵 Varnz
-          </button>
+        {/* Verified Google Member Pill */}
+        <div
+          className="user-switch-pill"
+          title={`Signed in via Google: ${currentUser.email}`}
+          style={{ alignItems: 'center', gap: '8px', padding: '4px 12px', fontSize: '12px', fontWeight: '700', color: 'var(--color-espresso-brown)' }}
+        >
+          <ShieldCheck size={14} color="#2E7D32" />
+          <span>{currentUser.name}</span>
+          {partnerUser && (
+            <span style={{ color: 'var(--text-muted)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              • <Users size={12} /> {partnerUser.name}
+            </span>
+          )}
         </div>
 
         {/* Customize Cat Button */}
@@ -123,9 +128,9 @@ export function TopHeader({ onOpenQuickAdd, onOpenCatCreator }) {
           className="btn-pixel-secondary"
           onClick={onOpenCatCreator}
           style={{ padding: '6px 12px', fontSize: '12px' }}
-          title="Adopt and customize your cats!"
+          title="Customize your cat based on your habits & goal!"
         >
-          <span>🐾</span> Customize Cats
+          <span>🐾</span> Habit Cat
         </button>
 
         {/* Paw Points Counter */}
@@ -139,6 +144,15 @@ export function TopHeader({ onOpenQuickAdd, onOpenCatCreator }) {
         <button className="btn-quick-add" onClick={onOpenQuickAdd}>
           <Plus size={16} />
           <span>Quick Add</span>
+        </button>
+
+        {/* Sign Out */}
+        <button
+          className="header-icon-btn"
+          onClick={signOut}
+          title={`Sign out (${currentUser.email})`}
+        >
+          <LogOut size={16} />
         </button>
       </div>
     </header>

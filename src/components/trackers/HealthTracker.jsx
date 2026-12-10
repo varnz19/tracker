@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Droplet, Moon, Heart, Smile, Lock, Sparkles, BookOpen } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Lock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export function HealthTracker() {
@@ -9,6 +9,10 @@ export function HealthTracker() {
   const [savedNotesMessage, setSavedNotesMessage] = useState(false);
   const [journalText, setJournalText] = useState(healthLog.journalNotes || '');
 
+  useEffect(() => {
+    setJournalText(healthLog.journalNotes || '');
+  }, [healthLog.journalNotes]);
+
   const moods = [
     { id: 'happy', emoji: '😸', label: 'Purrfect' },
     { id: 'calm', emoji: '🐱', label: 'Cozy' },
@@ -17,35 +21,35 @@ export function HealthTracker() {
     { id: 'anxious', emoji: '😿', label: 'Gentle Hug' },
   ];
 
-  const handleWaterClick = (index) => {
+  const handleWaterClick = async (index) => {
     playSound('playPop');
     const newGlasses = index + 1 === healthLog.waterGlasses ? index : index + 1;
-    updateHealthLog({ waterGlasses: newGlasses });
+    await updateHealthLog({ waterGlasses: newGlasses });
     if (newGlasses === 8) {
-      awardPawPoints(20, 'drank all 8 glasses of daily water! 💧');
+      await awardPawPoints(20, 'drank all 8 glasses of daily water! 💧', 'water_goal');
     }
   };
 
-  const handleMoodSelect = (moodId) => {
+  const handleMoodSelect = async (moodId) => {
     playSound('playPop');
-    updateHealthLog({ currentMood: moodId });
-    awardPawPoints(5, 'logged daily mood check-in');
+    await updateHealthLog({ currentMood: moodId });
+    await awardPawPoints(5, 'logged daily mood check-in', 'mood_log');
   };
 
   const handleSleepChange = (hours) => {
     updateHealthLog({ sleepHours: Number(hours) });
   };
 
-  const saveJournal = () => {
+  const saveJournal = async () => {
     playSound('playSuccess');
-    updateHealthLog({ journalNotes: journalText });
+    await updateHealthLog({ journalNotes: journalText });
     setSavedNotesMessage(true);
     setTimeout(() => setSavedNotesMessage(false), 2000);
   };
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
-      {/* Water Hydration Bowl / Glasses */}
+      {/* Water Hydration */}
       <div className="pixel-card">
         <div className="pixel-card-header">
           <div className="pixel-card-title">
@@ -89,7 +93,7 @@ export function HealthTracker() {
         </div>
 
         <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-          How is your heart feeling today in our cozy café?
+          How is your heart feeling today?
         </p>
 
         <div className="mood-picker-row">
@@ -153,14 +157,14 @@ export function HealthTracker() {
         </div>
 
         <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-          A cozy, confidential space to jot thoughts, dreams, and gentle reflections.
+          A confidential space to jot thoughts and gentle reflections.
         </p>
 
         <textarea
           className="form-textarea"
           value={journalText}
           onChange={(e) => setJournalText(e.target.value)}
-          placeholder="Today in my corner of the café..."
+          placeholder="Write your reflection for today..."
           rows={3}
         />
 

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Sparkles, Check, Home, Undo } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PixelDecorSprite } from '../../lib/decorSprites';
 import { CATALOG_ITEMS } from '../../lib/constants';
@@ -19,7 +18,6 @@ export function RoomCustomizer() {
     { id: 'rug', label: 'Paw Print Rug', defaultItem: 'woven_paw_rug' },
   ];
 
-  // Decor items available in catalog for this category or general decor
   const decorCatalog = CATALOG_ITEMS.filter((i) => i.type === 'decor');
 
   const handleEquipSlot = (itemId) => {
@@ -29,20 +27,18 @@ export function RoomCustomizer() {
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) 360px', gap: '24px' }}>
-      {/* Current Placed Room Overview */}
       <div className="pixel-card">
         <div className="pixel-card-header">
           <div className="pixel-card-title">
             <span>🏡</span> Café Interior Design Studio
           </div>
-          <span className="badge-tag shared">Shared with Sam &amp; Varnz</span>
+          <span className="badge-tag shared">Synced in Space</span>
         </div>
 
         <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-          Select a room slot to arrange furniture. Changes synchronize immediately with your friend's café!
+          Select a room slot to arrange furniture. Changes synchronize with your partner’s café!
         </p>
 
-        {/* Slot Selection Buttons */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
           {slots.map((s) => {
             const currentItem = state.roomLayout[s.id] || s.defaultItem;
@@ -78,7 +74,6 @@ export function RoomCustomizer() {
         </div>
       </div>
 
-      {/* Available Furniture Inventory Drawer */}
       <div className="pixel-card">
         <div className="pixel-card-header">
           <div className="pixel-card-title">

@@ -54,7 +54,7 @@ export function Sidebar() {
             <span style={{ fontSize: '22px' }}>☕</span>
           </div>
           <div>
-            <h1 className="sidebar-brand-title">Sam &amp; Varnz</h1>
+            <h1 className="sidebar-brand-title">{state.space.name || 'Pixel Café'}</h1>
             <div className="sidebar-brand-sub">♡ Pixel Café</div>
           </div>
         </div>

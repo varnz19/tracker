@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Check, Plus, Trash2, Calendar, Flag, Sparkles } from 'lucide-react';
+import { Check, Plus, Trash2, Flag } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { filterVisibleItems, getLocalDateString } from '../../lib/trackerCalculations';
+import { GOAL_THEMES } from '../../lib/catHabitEngine';
 
 export function ProductivityTracker({ onOpenQuickAdd }) {
   const {
@@ -10,12 +11,11 @@ export function ProductivityTracker({ onOpenQuickAdd }) {
     toggleTask,
     deleteTask,
     toggleHabitForDate,
-    playSound,
+    deleteHabit,
   } = useApp();
 
   const [filter, setFilter] = useState('all'); // all | personal | shared
 
-  // Filter tasks visible to current user
   const spaceMembers = state.space.members;
   const userVisibleTasks = filterVisibleItems(state.tasks, currentUser.id, spaceMembers);
 
@@ -25,7 +25,6 @@ export function ProductivityTracker({ onOpenQuickAdd }) {
     return true;
   });
 
-  // 7 days for the weekly habit view (past 6 days + today)
   const today = new Date();
   const weekDays = Array.from({ length: 7 }).map((_, i) => {
     const d = new Date(today);
@@ -53,67 +52,87 @@ export function ProductivityTracker({ onOpenQuickAdd }) {
           </button>
         </div>
 
-        <table className="habits-grid-table">
-          <thead>
-            <tr>
-              <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: '12px', color: 'var(--text-muted)' }}>Habit</th>
-              <th style={{ textAlign: 'center', padding: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>Streak</th>
-              {weekDays.map((d) => (
-                <th key={d.dateStr} style={{ textAlign: 'center', padding: '6px', fontSize: '11px', color: d.isToday ? 'var(--color-strawberry-pink)' : 'var(--text-muted)' }}>
-                  <div>{d.dayName}</div>
-                  <div style={{ fontWeight: d.isToday ? '800' : '500' }}>{d.dayNum}</div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {userVisibleHabits.map((habit) => {
-              return (
-                <tr key={habit.id} className="habit-row-card">
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div
-                        style={{
-                          width: '10px',
-                          height: '10px',
-                          borderRadius: '50%',
-                          background: habit.color || 'var(--color-sage-green)',
-                        }}
-                      />
-                      <div>
-                        <div style={{ fontWeight: '700', fontSize: '13px' }}>{habit.title}</div>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                          {habit.visibility === 'shared' ? 'Shared with bestie ♡' : 'Personal Habit'}
+        {userVisibleHabits.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--text-muted)', fontSize: '13px' }}>
+            No habits tracked yet. Click <strong>Add Habit</strong> to start building streaks and evolving your cat! 🐾
+          </div>
+        ) : (
+          <table className="habits-grid-table">
+            <thead>
+              <tr>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: '12px', color: 'var(--text-muted)' }}>Habit</th>
+                <th style={{ textAlign: 'center', padding: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>Streak</th>
+                {weekDays.map((d) => (
+                  <th key={d.dateStr} style={{ textAlign: 'center', padding: '6px', fontSize: '11px', color: d.isToday ? 'var(--color-strawberry-pink)' : 'var(--text-muted)' }}>
+                    <div>{d.dayName}</div>
+                    <div style={{ fontWeight: d.isToday ? '800' : '500' }}>{d.dayNum}</div>
+                  </th>
+                ))}
+                <th style={{ width: '32px' }} />
+              </tr>
+            </thead>
+            <tbody>
+              {userVisibleHabits.map((habit) => {
+                const theme = GOAL_THEMES[habit.category];
+                return (
+                  <tr key={habit.id} className="habit-row-card">
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div
+                          style={{
+                            width: '10px',
+                            height: '10px',
+                            borderRadius: '50%',
+                            background: habit.color || 'var(--color-sage-green)',
+                          }}
+                        />
+                        <div>
+                          <div style={{ fontWeight: '700', fontSize: '13px' }}>{habit.title}</div>
+                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                            {theme ? `${theme.emoji} ${theme.label} • ` : ''}
+                            {habit.visibility === 'shared' ? 'Shared with partner ♡' : 'Personal Habit'}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <span className="habit-streak-badge">
-                      🔥 {habit.streakCount || 0}d
-                    </span>
-                  </td>
-                  {weekDays.map((d) => {
-                    const isDone = state.habitCompletions.some(
-                      (c) => c.habitId === habit.id && c.date === d.dateStr && c.userId === currentUser.id
-                    );
-                    return (
-                      <td key={d.dateStr} style={{ textAlign: 'center' }}>
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <span className="habit-streak-badge">
+                        🔥 {habit.streakCount || 0}d
+                      </span>
+                    </td>
+                    {weekDays.map((d) => {
+                      const isDone = state.habitCompletions.some(
+                        (c) => c.habitId === habit.id && c.date === d.dateStr && c.userId === currentUser.id
+                      );
+                      return (
+                        <td key={d.dateStr} style={{ textAlign: 'center' }}>
+                          <button
+                            className={`habit-day-check ${isDone ? 'done' : ''}`}
+                            onClick={() => toggleHabitForDate(habit.id, d.dateStr)}
+                            title={`${habit.title} on ${d.dateStr}`}
+                          >
+                            {isDone && <Check size={14} strokeWidth={3} />}
+                          </button>
+                        </td>
+                      );
+                    })}
+                    <td style={{ textAlign: 'center' }}>
+                      {habit.userId === currentUser.id && (
                         <button
-                          className={`habit-day-check ${isDone ? 'done' : ''}`}
-                          onClick={() => toggleHabitForDate(habit.id, d.dateStr)}
-                          title={`${habit.title} on ${d.dateStr}`}
+                          onClick={() => deleteHabit(habit.id)}
+                          style={{ color: '#D90429', opacity: 0.6, padding: '4px' }}
+                          title="Delete habit"
                         >
-                          {isDone && <Check size={14} strokeWidth={3} />}
+                          <Trash2 size={14} />
                         </button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {/* TASKS SECTION */}
@@ -123,7 +142,6 @@ export function ProductivityTracker({ onOpenQuickAdd }) {
             <span>📋</span> Daily To-Do &amp; Productivity
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            {/* Filter buttons */}
             <div className="user-switch-pill">
               <button
                 className={`user-switch-btn ${filter === 'all' ? 'active' : ''}`}
@@ -179,12 +197,8 @@ export function ProductivityTracker({ onOpenQuickAdd }) {
                       <span className={`badge-tag ${task.visibility}`}>
                         {task.visibility === 'shared' ? 'Shared' : 'Personal'}
                       </span>
-                      {task.dueDate && (
-                        <span>📅 Due: {task.dueDate}</span>
-                      )}
-                      {task.isRecurring && (
-                        <span>🔄 Daily</span>
-                      )}
+                      {task.dueDate && <span>📅 Due: {task.dueDate}</span>}
+                      {task.isRecurring && <span>🔄 Daily</span>}
                     </div>
                   </div>
                 </div>

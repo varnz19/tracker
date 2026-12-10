@@ -7,6 +7,9 @@ import {
   calculateCompletionRate,
   getLocalDateString,
 } from '../lib/trackerCalculations';
+import { deriveCatFromHabits } from '../lib/catHabitEngine';
+import { buildCatDialogues } from '../lib/constants';
+import { isGoogleVerifiedUser } from '../lib/supabase';
 
 describe('Tracker Calculations & Core Logic', () => {
   it('correctly calculates cat level and EXP progression', () => {
@@ -36,29 +39,25 @@ describe('Tracker Calculations & Core Logic', () => {
 
     expect(calculateHabitStreak(dates)).toBe(3);
 
-    // If broken streak (missed yesterday and today)
     const oldDates = ['2026-01-01', '2026-01-02'];
     expect(calculateHabitStreak(oldDates)).toBe(0);
   });
 
   it('enforces privacy filters between users', () => {
-    const currentUserId = 'sam-user';
-    const peerUserId = 'varnz-user';
+    const currentUserId = 'user-1';
+    const peerUserId = 'user-2';
     const spaceMembers = [currentUserId, peerUserId];
 
     const items = [
-      { id: 1, userId: 'sam-user', visibility: 'personal', title: 'Private Sam Journal' },
-      { id: 2, userId: 'sam-user', visibility: 'shared', title: 'Shared Café Goal' },
-      { id: 3, userId: 'varnz-user', visibility: 'personal', title: 'Private Varnz Secret' },
-      { id: 4, userId: 'varnz-user', visibility: 'shared', title: 'Shared Reading Habit' },
+      { id: 1, userId: 'user-1', visibility: 'personal', title: 'Private User 1 Journal' },
+      { id: 2, userId: 'user-1', visibility: 'shared', title: 'Shared Café Goal' },
+      { id: 3, userId: 'user-2', visibility: 'personal', title: 'Private User 2 Secret' },
+      { id: 4, userId: 'user-2', visibility: 'shared', title: 'Shared Reading Habit' },
       { id: 5, userId: 'stranger', visibility: 'personal', title: 'Stranger Note' },
     ];
 
-    const visibleToSam = filterVisibleItems(items, currentUserId, spaceMembers);
-
-    // Sam should see: item 1 (his personal), item 2 (his shared), item 4 (varnz's shared)
-    // Sam should NOT see item 3 (Varnz's personal) or item 5 (Stranger)
-    expect(visibleToSam.map((i) => i.id)).toEqual([1, 2, 4]);
+    const visibleToUser1 = filterVisibleItems(items, currentUserId, spaceMembers);
+    expect(visibleToUser1.map((i) => i.id)).toEqual([1, 2, 4]);
   });
 
   it('awards valid idempotent reward points per activity', () => {
@@ -77,5 +76,64 @@ describe('Tracker Calculations & Core Logic', () => {
     ];
     expect(calculateCompletionRate(tasks)).toBe(50);
     expect(calculateCompletionRate([])).toBe(0);
+  });
+});
+
+describe('Habit-Based Cat Customisation & Verification', () => {
+  it('derives cat appearance, evolution tier, and traits from initial goal & tracked habits', () => {
+    const todayStr = getLocalDateString();
+    const derived = deriveCatFromHabits({
+      initialGoal: { title: 'Finish 2 Pomodoro blocks daily', category: 'study' },
+      habits: [
+        { id: 'h1', userId: 'u1', title: 'Deep Study', category: 'study', streakCount: 8, bestStreak: 8 },
+      ],
+      habitCompletions: [
+        { habitId: 'h1', userId: 'u1', date: todayStr },
+      ],
+      healthLog: { waterGlasses: 8, sleepHours: 8 },
+      userId: 'u1',
+      todayStr,
+    });
+
+    expect(derived.dominantCategory).toBe('study');
+    expect(derived.suggestedLook.furPreset).toBe('starlight_lavender');
+    expect(derived.suggestedLook.tailStyle).toBe('star');
+    expect(derived.suggestedLook.expression).toBe('happy');
+    expect(derived.evolutionTier.id).toBe('master');
+    expect(derived.unlockedTraits.find((t) => t.id === 'streak_7')?.unlocked).toBe(true);
+    expect(derived.unlockedTraits.find((t) => t.id === 'hydrated_8')?.unlocked).toBe(true);
+  });
+
+  it('builds dynamic dialogues without hardcoded names', () => {
+    const lines = buildCatDialogues({
+      currentUser: { name: 'Alex' },
+      partnerUser: { name: 'Jordan' },
+      currentCat: { name: 'Matcha', goalMotto: 'Run 5k' },
+      partnerCat: { name: 'Nori' },
+      habitsCount: 2,
+      completedTasksCount: 3,
+      highestStreak: 4,
+    });
+
+    expect(lines.some((l) => l.text.includes('Alex') && l.text.includes('Run 5k'))).toBe(true);
+    expect(lines.some((l) => l.text.includes('Jordan'))).toBe(true);
+    expect(lines.every((l) => !l.text.includes('Sam') && !l.text.includes('Varnz'))).toBe(true);
+  });
+
+  it('verifies Google provider identity on auth user', () => {
+    expect(
+      isGoogleVerifiedUser({
+        email: 'friend@gmail.com',
+        email_confirmed_at: '2026-01-01T00:00:00Z',
+        app_metadata: { provider: 'google' },
+      })
+    ).toBe(true);
+
+    expect(
+      isGoogleVerifiedUser({
+        email: 'friend@gmail.com',
+        app_metadata: { provider: 'email' },
+      })
+    ).toBe(false);
   });
 });

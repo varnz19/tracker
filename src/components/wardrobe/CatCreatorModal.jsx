@@ -1,104 +1,124 @@
-import React, { useState } from 'react';
-import { X, Sparkles, Check, RefreshCw, Heart, Palette } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { X, Sparkles, Check, Target, RefreshCw } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useApp } from '../../context/AppContext';
 import { PixelCatSprite } from '../../lib/catSprites';
-import { CAT_PRESETS, CATALOG_ITEMS } from '../../lib/constants';
+import { CATALOG_ITEMS } from '../../lib/constants';
+import { GOAL_THEMES, deriveCatFromHabits } from '../../lib/catHabitEngine';
 
 export function CatCreatorModal({ isOpen, onClose }) {
   const {
     state,
     updateCat,
     currentUser,
-    peerUser,
+    currentCat,
+    currentInventory,
     playSound,
   } = useApp();
 
-  // Target friend to customize
-  const [selectedFriend, setSelectedFriend] = useState(currentUser.id); // 'sam-user-id' | 'varnz-user-id'
+  const initialGoal = currentUser?.initialGoal || {};
+  const [goalTitle, setGoalTitle] = useState(initialGoal.title || '');
+  const [goalCategory, setGoalCategory] = useState(initialGoal.category || currentCat?.habitAffinity || 'health');
 
-  const activeFriendCat = state.cats[selectedFriend] || state.cats['sam-user-id'];
-
-  // Form State
-  const [name, setName] = useState(activeFriendCat?.name || 'Mochi');
-  const [personality, setPersonality] = useState(activeFriendCat?.personality || 'Playful café regular');
-  const [furPreset, setFurPreset] = useState(activeFriendCat?.furPreset || 'cream_puff');
-  const [furColor, setFurColor] = useState(activeFriendCat?.furColor || '#F9E2AF');
-  const [furPattern, setFurPattern] = useState(activeFriendCat?.furPattern || 'tabby');
-  const [eyeColor, setEyeColor] = useState(activeFriendCat?.eyeColor || '#8DA885');
-  const [earStyle, setEarStyle] = useState(activeFriendCat?.earStyle || 'pointed');
-  const [tailStyle, setTailStyle] = useState(activeFriendCat?.tailStyle || 'fluffy');
-  const [expression, setExpression] = useState(activeFriendCat?.expression || 'happy');
-  const [clothing, setClothing] = useState(activeFriendCat?.equipped?.clothing || 'cafe_apron');
-  const [headwear, setHeadwear] = useState(activeFriendCat?.equipped?.headwear || 'strawberry_beret');
-  const [accessory, setAccessory] = useState(activeFriendCat?.equipped?.accessory || 'bell_collar');
+  const [name, setName] = useState(currentCat?.name || '');
+  const [personality, setPersonality] = useState(currentCat?.personality || '');
+  const [furPreset, setFurPreset] = useState(currentCat?.furPreset || 'cream_puff');
+  const [furColor, setFurColor] = useState(currentCat?.furColor || '#B5C99A');
+  const [furPattern, setFurPattern] = useState(currentCat?.furPattern || 'tabby');
+  const [eyeColor, setEyeColor] = useState(currentCat?.eyeColor || '#8DA885');
+  const [earStyle, setEarStyle] = useState(currentCat?.earStyle || 'folded');
+  const [tailStyle, setTailStyle] = useState(currentCat?.tailStyle || 'fluffy');
+  const [expression, setExpression] = useState(currentCat?.expression || 'happy');
+  const [clothing, setClothing] = useState(currentCat?.equipped?.clothing || 'cafe_apron');
+  const [headwear, setHeadwear] = useState(currentCat?.equipped?.headwear || 'strawberry_beret');
+  const [accessory, setAccessory] = useState(currentCat?.equipped?.accessory || 'bell_collar');
   const [previewPose, setPreviewPose] = useState('idle');
 
-  // When switching between Sam's cat and Varnz's cat in modal
-  const handleSwitchTarget = (friendId) => {
-    playSound('playPop');
-    setSelectedFriend(friendId);
-    const cat = state.cats[friendId];
-    if (cat) {
-      setName(cat.name);
-      setPersonality(cat.personality || '');
-      setFurPreset(cat.furPreset || 'cream_puff');
-      setFurColor(cat.furColor);
-      setFurPattern(cat.furPattern);
-      setEyeColor(cat.eyeColor);
-      setEarStyle(cat.earStyle);
-      setTailStyle(cat.tailStyle);
-      setExpression(cat.expression);
-      setClothing(cat.equipped?.clothing || 'none');
-      setHeadwear(cat.equipped?.headwear || 'none');
-      setAccessory(cat.equipped?.accessory || 'none');
+  useEffect(() => {
+    if (isOpen && currentCat) {
+      setGoalTitle(currentUser?.initialGoal?.title || currentCat.goalMotto || '');
+      setGoalCategory(currentUser?.initialGoal?.category || currentCat.habitAffinity || 'health');
+      setName(currentCat.name || '');
+      setPersonality(currentCat.personality || '');
+      setFurPreset(currentCat.furPreset || 'cream_puff');
+      setFurColor(currentCat.furColor || '#B5C99A');
+      setFurPattern(currentCat.furPattern || 'tabby');
+      setEyeColor(currentCat.eyeColor || '#8DA885');
+      setEarStyle(currentCat.earStyle || 'folded');
+      setTailStyle(currentCat.tailStyle || 'fluffy');
+      setExpression(currentCat.expression || 'happy');
+      setClothing(currentCat.equipped?.clothing || 'none');
+      setHeadwear(currentCat.equipped?.headwear || 'none');
+      setAccessory(currentCat.equipped?.accessory || 'none');
     }
-  };
+  }, [isOpen, currentCat, currentUser]);
+
+  const habitAnalysis = useMemo(
+    () =>
+      deriveCatFromHabits({
+        initialGoal: { title: goalTitle, category: goalCategory },
+        habits: state.habits,
+        habitCompletions: state.habitCompletions,
+        healthLog: state.healthLog,
+        userId: currentUser.id,
+      }),
+    [goalTitle, goalCategory, state.habits, state.habitCompletions, state.healthLog, currentUser.id]
+  );
 
   if (!isOpen) return null;
 
-  const handleApplyPreset = (preset) => {
+  const handleSyncToHabits = () => {
     playSound('playSuccess');
-    setFurPreset(preset.id);
-    setName(preset.name);
-    setFurColor(preset.furColor);
-    setFurPattern(preset.furPattern);
-    setEyeColor(preset.eyeColor);
-    setEarStyle(preset.earStyle);
-    setTailStyle(preset.tailStyle);
-    setExpression(preset.expression);
-    setPersonality(preset.personality);
+    const look = habitAnalysis.suggestedLook;
+    setFurPreset(look.furPreset);
+    setFurColor(look.furColor);
+    setFurPattern(look.furPattern);
+    setEyeColor(look.eyeColor);
+    setEarStyle(look.earStyle);
+    setTailStyle(look.tailStyle);
+    setExpression(look.expression);
+    setPersonality(look.personality);
+    if (currentInventory.includes(look.equipped.clothing)) setClothing(look.equipped.clothing);
+    if (currentInventory.includes(look.equipped.headwear)) setHeadwear(look.equipped.headwear);
+    if (currentInventory.includes(look.equipped.accessory)) setAccessory(look.equipped.accessory);
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     playSound('playSuccess');
     try {
       confetti({ particleCount: 40, spread: 70, origin: { y: 0.6 } });
     } catch (_) {}
 
-    // Save customized cat for target friend
-    updateCat({
-      name,
-      personality,
-      furPreset,
-      furColor,
-      furPattern,
-      eyeColor,
-      earStyle,
-      tailStyle,
-      expression,
-      equipped: {
-        clothing,
-        headwear,
-        accessory,
+    const nextGoal = {
+      title: goalTitle.trim() || GOAL_THEMES[goalCategory]?.label || 'Daily Habits',
+      category: goalCategory,
+      targetDaysPerWeek: currentUser?.initialGoal?.targetDaysPerWeek || 7,
+    };
+
+    await updateCat(
+      {
+        name: name.trim() || 'Companion',
+        personality: personality.trim() || habitAnalysis.generatedPersonality,
+        furPreset,
+        furColor,
+        furPattern,
+        eyeColor,
+        earStyle,
+        tailStyle,
+        expression,
+        habitAffinity: habitAnalysis.dominantCategory,
+        goalMotto: nextGoal.title,
+        equipped: { clothing, headwear, accessory },
       },
-    });
+      nextGoal
+    );
 
     onClose();
   };
 
   const furColors = [
+    { label: 'Matcha Sage', hex: '#B5C99A' },
     { label: 'Cream', hex: '#F9E2AF' },
     { label: 'Ginger', hex: '#E29578' },
     { label: 'Oat Milk', hex: '#EAD7C3' },
@@ -106,7 +126,6 @@ export function CatCreatorModal({ isOpen, onClose }) {
     { label: 'Velvet Midnight', hex: '#2B2B36' },
     { label: 'Strawberry Pink', hex: '#F7CAD0' },
     { label: 'Cosmic Lavender', hex: '#CDB4DB' },
-    { label: 'Matcha Sage', hex: '#B5C99A' },
     { label: 'Pure Cloud', hex: '#FFFFFF' },
     { label: 'Espresso Chocolate', hex: '#4A2E18' },
   ];
@@ -126,44 +145,71 @@ export function CatCreatorModal({ isOpen, onClose }) {
   const tails = ['fluffy', 'bobtail', 'sleek', 'star'];
   const expressions = ['happy', 'content', 'playful', 'sleepy'];
 
+  const ownedClothes = CATALOG_ITEMS.filter((i) => i.type === 'wardrobe' && i.category === 'clothing' && currentInventory.includes(i.id));
+  const ownedHats = CATALOG_ITEMS.filter((i) => i.type === 'wardrobe' && i.category === 'headwear' && currentInventory.includes(i.id));
+  const ownedAcc = CATALOG_ITEMS.filter((i) => i.type === 'wardrobe' && i.category === 'accessory' && currentInventory.includes(i.id));
+
   return (
     <div className="modal-backdrop">
-      <div className="modal-dialog" style={{ maxWidth: '780px', maxHeight: '92vh' }}>
+      <div className="modal-dialog" style={{ maxWidth: '800px', maxHeight: '92vh' }}>
         <div className="modal-header">
           <div className="modal-title">
             <span style={{ marginRight: '8px' }}>🐾</span>
-            Adopt &amp; Customize Your Pixel Cat
+            Habit-Based Cat Customisation ({currentUser.name})
           </div>
           <button className="modal-close-btn" onClick={onClose}><X size={16} /></button>
         </div>
 
         <form onSubmit={handleSave}>
           <div className="modal-body" style={{ maxHeight: 'calc(90vh - 140px)', overflowY: 'auto' }}>
-            {/* Target Friend Selector */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--color-cream-light)', borderRadius: '12px', border: '2px solid var(--border-pixel)' }}>
-              <span style={{ fontWeight: '700', fontSize: '13px' }}>
-                Currently Customizing:
-              </span>
-              <div className="user-switch-pill">
+            {/* Habit & Initial Goal Sync Banner */}
+            <div style={{ padding: '14px 16px', background: 'var(--color-cream-light)', borderRadius: '12px', border: '2px solid var(--border-pixel)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ fontWeight: '800', fontSize: '13px', color: 'var(--color-espresso-brown)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Target size={15} /> Initial Goal &amp; Habit Affinity ({habitAnalysis.evolutionTier.badge} {habitAnalysis.evolutionTier.label})
+                </div>
                 <button
                   type="button"
-                  className={`user-switch-btn ${selectedFriend === 'sam-user-id' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTarget('sam-user-id')}
+                  className="btn-pixel-secondary"
+                  style={{ fontSize: '11px', padding: '5px 10px' }}
+                  onClick={handleSyncToHabits}
                 >
-                  ☕ Sam's Cat
+                  <RefreshCw size={12} /> Apply Habit-Matched Look
                 </button>
-                <button
-                  type="button"
-                  className={`user-switch-btn ${selectedFriend === 'varnz-user-id' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTarget('varnz-user-id')}
-                >
-                  🍵 Varnz's Cat
-                </button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div className="form-group">
+                  <label className="form-label">Initial Goal Focus</label>
+                  <select
+                    className="form-select"
+                    value={goalCategory}
+                    onChange={(e) => setGoalCategory(e.target.value)}
+                  >
+                    {Object.values(GOAL_THEMES).map((g) => (
+                      <option key={g.id} value={g.id}>{g.emoji} {g.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Initial Goal Title</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={goalTitle}
+                    onChange={(e) => setGoalTitle(e.target.value)}
+                    placeholder="What are you working toward?"
+                  />
+                </div>
+              </div>
+
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Tracked habits: <strong>{habitAnalysis.totalHabits}</strong> • Completed today: <strong>{habitAnalysis.completedToday}</strong> • Best streak: <strong>{habitAnalysis.bestStreak}d</strong> → Suggested archetype: <strong>{habitAnalysis.theme.archetype}</strong>
               </div>
             </div>
 
             {/* Live Interactive Preview Center */}
-            <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '20px', alignItems: 'center' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '250px 1fr', gap: '20px', alignItems: 'center' }}>
               <div className="cat-stage-pedestal" style={{ padding: '20px 10px' }}>
                 <div style={{ display: 'flex', gap: '4px', marginBottom: '10px' }}>
                   {['idle', 'walk', 'sit', 'sleep'].map((p) => (
@@ -197,12 +243,12 @@ export function CatCreatorModal({ isOpen, onClose }) {
                     {name || 'Cat Name'} ♡
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--color-strawberry-pink)', fontWeight: '700' }}>
-                    {selectedFriend === 'sam-user-id' ? "Sam's Companion" : "Varnz's Companion"}
+                    {habitAnalysis.theme.emoji} {habitAnalysis.theme.archetype}
                   </div>
                 </div>
               </div>
 
-              {/* Name & Personality Inputs */}
+              {/* Name & Habit-Generated Traits */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div className="form-group">
                   <label className="form-label">Cat Name</label>
@@ -211,35 +257,38 @@ export function CatCreatorModal({ isOpen, onClose }) {
                     className="form-input"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Mochi, Boba, Peaches, Biscuit"
+                    placeholder="Name your companion"
                     required
                   />
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Personality &amp; Quirks</label>
+                  <label className="form-label">Goal Motto &amp; Personality</label>
                   <input
                     type="text"
                     className="form-input"
                     value={personality}
                     onChange={(e) => setPersonality(e.target.value)}
-                    placeholder="e.g. Loves strawberry tea and morning stretches"
+                    placeholder={habitAnalysis.generatedPersonality}
                   />
                 </div>
 
                 <div>
-                  <label className="form-label">Starter Breeds &amp; Presets</label>
+                  <label className="form-label">Habit-Unlocked Traits</label>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
-                    {CAT_PRESETS.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className="btn-pixel-secondary"
-                        style={{ fontSize: '10px', padding: '4px 8px' }}
-                        onClick={() => handleApplyPreset(p)}
+                    {habitAnalysis.unlockedTraits.map((tr) => (
+                      <span
+                        key={tr.id}
+                        className="badge-tag"
+                        style={{
+                          background: tr.unlocked ? '#E8F5E9' : '#F5F5F5',
+                          color: tr.unlocked ? '#2E7D32' : '#888',
+                          fontSize: '10px',
+                        }}
+                        title={tr.detail}
                       >
-                        🐾 {p.name}
-                      </button>
+                        {tr.unlocked ? '✓' : '🔒'} {tr.label}
+                      </span>
                     ))}
                   </div>
                 </div>
@@ -263,7 +312,7 @@ export function CatCreatorModal({ isOpen, onClose }) {
               </div>
             </div>
 
-            {/* Fur Patterns & Markings */}
+            {/* Fur Patterns */}
             <div>
               <label className="form-label">Markings &amp; Fur Pattern</label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
@@ -335,7 +384,7 @@ export function CatCreatorModal({ isOpen, onClose }) {
               </div>
 
               <div>
-                <label className="form-label">Expression</label>
+                <label className="form-label">Expression (Habit Mood)</label>
                 <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
                   {expressions.map((ex) => (
                     <button
@@ -352,50 +401,37 @@ export function CatCreatorModal({ isOpen, onClose }) {
               </div>
             </div>
 
-            {/* Starter Outfit Options */}
+            {/* Owned Wardrobe Selector */}
             <div style={{ borderTop: '2px dashed var(--border-soft)', paddingTop: '14px' }}>
-              <label className="form-label">Starter Outfit &amp; Accessories</label>
+              <label className="form-label">Owned Outfit &amp; Accessories</label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginTop: '8px' }}>
                 <div>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Outfit</span>
-                  <select
-                    className="form-select"
-                    value={clothing}
-                    onChange={(e) => setClothing(e.target.value)}
-                  >
-                    <option value="none">No Outfit (Au Naturel)</option>
-                    <option value="cafe_apron">Barista Apron</option>
-                    <option value="strawberry_hoodie">Strawberry Hoodie</option>
-                    <option value="cozy_knit_sweater">Oat Cream Sweater</option>
-                    <option value="matcha_overalls">Matcha Dungarees</option>
+                  <select className="form-select" value={clothing} onChange={(e) => setClothing(e.target.value)}>
+                    <option value="none">No Outfit</option>
+                    {ownedClothes.map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Headwear</span>
-                  <select
-                    className="form-select"
-                    value={headwear}
-                    onChange={(e) => setHeadwear(e.target.value)}
-                  >
+                  <select className="form-select" value={headwear} onChange={(e) => setHeadwear(e.target.value)}>
                     <option value="none">No Hat</option>
-                    <option value="strawberry_beret">Strawberry Beret</option>
-                    <option value="frog_beanie">Frog Beanie</option>
-                    <option value="baker_chef_hat">Pastry Chef Toque</option>
+                    {ownedHats.map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Accessory</span>
-                  <select
-                    className="form-select"
-                    value={accessory}
-                    onChange={(e) => setAccessory(e.target.value)}
-                  >
+                  <select className="form-select" value={accessory} onChange={(e) => setAccessory(e.target.value)}>
                     <option value="none">None</option>
-                    <option value="bell_collar">Jingle Bell Collar</option>
-                    <option value="heart_glasses">Rose Heart Spectacles</option>
-                    <option value="plaid_scarf">Autumn Plaid Scarf</option>
+                    {ownedAcc.map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -407,7 +443,7 @@ export function CatCreatorModal({ isOpen, onClose }) {
               Cancel
             </button>
             <button type="submit" className="btn-pixel-primary">
-              <Check size={16} /> Save &amp; Welcome to Café! ♡
+              <Check size={16} /> Save Cat Customisation ♡
             </button>
           </div>
         </form>

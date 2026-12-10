@@ -1,37 +1,44 @@
 import React, { useState } from 'react';
-import { X, CheckSquare, Sparkles, Plus } from 'lucide-react';
+import { X, Plus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getLocalDateString } from '../../lib/trackerCalculations';
+import { GOAL_THEMES } from '../../lib/catHabitEngine';
 
 export function QuickAddModal({ isOpen, onClose }) {
-  const { addTask, addHabit, playSound } = useApp();
+  const { addTask, addHabit } = useApp();
 
   const [type, setType] = useState('task'); // task | habit
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('medium');
   const [visibility, setVisibility] = useState('shared');
   const [category, setCategory] = useState('productivity');
+  const [habitCategory, setHabitCategory] = useState('health');
+  const [targetDaysPerWeek, setTargetDaysPerWeek] = useState(7);
   const [dueDate, setDueDate] = useState(getLocalDateString());
-  const [isRecurring, setIsRecurring] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title) return;
+    if (!title.trim()) return;
 
     if (type === 'task') {
-      addTask({
-        title,
+      await addTask({
+        title: title.trim(),
         priority,
         visibility,
         category,
         dueDate,
-        isRecurring,
+        isRecurring: false,
       });
     } else {
-      addHabit({
-        title,
+      const theme = GOAL_THEMES[habitCategory] || GOAL_THEMES.health;
+      await addHabit({
+        title: title.trim(),
+        category: habitCategory,
+        icon: theme.defaultHabitIcon,
+        color: theme.accentColor,
+        targetDaysPerWeek: Number(targetDaysPerWeek) || 7,
         visibility,
       });
     }
@@ -50,7 +57,6 @@ export function QuickAddModal({ isOpen, onClose }) {
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
-            {/* Type selector */}
             <div style={{ display: 'flex', gap: '8px' }}>
               <button
                 type="button"
@@ -75,7 +81,7 @@ export function QuickAddModal({ isOpen, onClose }) {
               <input
                 type="text"
                 className="form-input"
-                placeholder={type === 'task' ? 'e.g. Finish chemistry flashcards' : 'e.g. 15-min Morning Walk'}
+                placeholder={type === 'task' ? 'e.g. Finish study flashcards' : 'e.g. 15-min Morning Walk'}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
@@ -91,12 +97,12 @@ export function QuickAddModal({ isOpen, onClose }) {
                   value={visibility}
                   onChange={(e) => setVisibility(e.target.value)}
                 >
-                  <option value="shared">Shared with Bestie ♡</option>
+                  <option value="shared">Shared with Partner ♡</option>
                   <option value="personal">Personal (Private to me)</option>
                 </select>
               </div>
 
-              {type === 'task' && (
+              {type === 'task' ? (
                 <div className="form-group">
                   <label className="form-label">Priority</label>
                   <select
@@ -109,10 +115,25 @@ export function QuickAddModal({ isOpen, onClose }) {
                     <option value="urgent">Urgent Priority 🔥</option>
                   </select>
                 </div>
+              ) : (
+                <div className="form-group">
+                  <label className="form-label">Habit Pillar (Shapes Cat)</label>
+                  <select
+                    className="form-select"
+                    value={habitCategory}
+                    onChange={(e) => setHabitCategory(e.target.value)}
+                  >
+                    {Object.values(GOAL_THEMES).map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.emoji} {g.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               )}
             </div>
 
-            {type === 'task' && (
+            {type === 'task' ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div className="form-group">
                   <label className="form-label">Category</label>
@@ -138,6 +159,19 @@ export function QuickAddModal({ isOpen, onClose }) {
                     onChange={(e) => setDueDate(e.target.value)}
                   />
                 </div>
+              </div>
+            ) : (
+              <div className="form-group">
+                <label className="form-label">Target Days / Week</label>
+                <select
+                  className="form-select"
+                  value={targetDaysPerWeek}
+                  onChange={(e) => setTargetDaysPerWeek(Number(e.target.value))}
+                >
+                  {[3, 4, 5, 6, 7].map((d) => (
+                    <option key={d} value={d}>{d} days per week</option>
+                  ))}
+                </select>
               </div>
             )}
           </div>

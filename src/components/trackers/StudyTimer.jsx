@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Pause, RotateCcw, Coffee, BookOpen, Sparkles } from 'lucide-react';
+import { Play, Pause, RotateCcw } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useApp } from '../../context/AppContext';
 
 export function StudyTimer() {
-  const { playSound, awardPawPoints } = useApp();
+  const { state, currentUser, logStudySession, playSound } = useApp();
 
-  const [subject, setSubject] = useState('Algorithms & Computer Science');
+  const [subject, setSubject] = useState('Deep Focus');
+  const [customSubject, setCustomSubject] = useState('');
   const [mode, setMode] = useState('study'); // study (25m) | break (5m)
   const [timeLeft, setTimeLeft] = useState(25 * 60);
   const [isRunning, setIsRunning] = useState(false);
-  const [sessionsCompleted, setSessionsCompleted] = useState(2);
-  const [history, setHistory] = useState([
-    { id: 1, subject: 'Algorithms & Computer Science', duration: '25m', time: '11:30 AM' },
-    { id: 2, subject: 'UI/UX Design Systems', duration: '25m', time: '01:15 PM' },
-  ]);
+
+  const activeSubject = customSubject.trim() || subject;
+  const mySessions = state.studySessions.filter((s) => s.userId === currentUser.id);
+  const totalMinutes = mySessions.reduce((sum, s) => sum + (s.durationMinutes || 25), 0);
 
   useEffect(() => {
     let timer = null;
@@ -26,17 +26,7 @@ export function StudyTimer() {
       setIsRunning(false);
       playSound('playBell');
       if (mode === 'study') {
-        awardPawPoints(25, `completed 25m Pomodoro study session on ${subject}`);
-        setSessionsCompleted((s) => s + 1);
-        setHistory((h) => [
-          {
-            id: Date.now(),
-            subject,
-            duration: '25m',
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          },
-          ...h,
-        ]);
+        logStudySession({ subject: activeSubject, durationMinutes: 25 });
         try {
           confetti({ particleCount: 35, spread: 60, origin: { y: 0.7 } });
         } catch (_) {}
@@ -48,7 +38,7 @@ export function StudyTimer() {
       }
     }
     return () => clearInterval(timer);
-  }, [isRunning, timeLeft, mode, subject]);
+  }, [isRunning, timeLeft, mode, activeSubject, logStudySession, playSound]);
 
   const toggleStart = () => {
     playSound('playPop');
@@ -74,13 +64,15 @@ export function StudyTimer() {
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  const subjectsList = [
-    'Algorithms & Computer Science',
-    'UI/UX Design Systems',
-    'Literature & Creative Writing',
-    'Language & Vocab Practice',
-    'General Work & Focus',
-  ];
+  const savedSubjects = Array.from(
+    new Set([
+      'Deep Focus',
+      'Reading & Notes',
+      'Coding & Projects',
+      'Language Practice',
+      ...mySessions.map((s) => s.subject),
+    ])
+  );
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) 340px', gap: '24px' }}>
@@ -109,23 +101,28 @@ export function StudyTimer() {
         </div>
 
         <div className="pomodoro-box">
-          <div style={{ marginBottom: '12px' }}>
-            <label className="form-label" style={{ marginBottom: '6px', display: 'block' }}>
-              Current Focus Subject:
-            </label>
+          <div style={{ marginBottom: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <label className="form-label">Focus Subject</label>
             <select
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               className="form-select"
               style={{ maxWidth: '300px' }}
             >
-              {subjectsList.map((s) => (
+              {savedSubjects.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
+            <input
+              type="text"
+              className="form-input"
+              style={{ maxWidth: '300px', fontSize: '12px' }}
+              placeholder="Or type custom subject..."
+              value={customSubject}
+              onChange={(e) => setCustomSubject(e.target.value)}
+            />
           </div>
 
-          {/* Steaming Coffee / Study Icon */}
           <div style={{ fontSize: '42px', margin: '8px 0' }}>
             {mode === 'study' ? '📚' : '☕'}
           </div>
@@ -146,7 +143,7 @@ export function StudyTimer() {
           </div>
 
           <div style={{ marginTop: '20px', fontSize: '12px', color: 'var(--text-muted)' }}>
-            🐾 Completing a focus session earns you <strong>+25 Paw Points</strong>!
+            🐾 Completing a focus session logs to your Insights and earns <strong>+25 Paw Points</strong>!
           </div>
         </div>
       </div>
@@ -157,36 +154,42 @@ export function StudyTimer() {
           <div className="pixel-card-title">
             <span>📜</span> Study Log
           </div>
-          <span className="badge-tag shared">{sessionsCompleted * 25} Mins</span>
+          <span className="badge-tag shared">{totalMinutes} Mins</span>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {history.map((item) => (
-            <div
-              key={item.id}
-              style={{
-                background: 'var(--color-cream-light)',
-                border: '1px solid var(--border-soft)',
-                borderRadius: '10px',
-                padding: '10px 12px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: '700', fontSize: '12px', color: 'var(--color-espresso-brown)' }}>
-                  {item.subject}
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                  {item.time} • Completed
-                </div>
-              </div>
-              <span className="badge-tag" style={{ background: '#E8F5E9', color: '#2E7D32' }}>
-                +{item.duration}
-              </span>
+          {mySessions.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '24px 12px', fontSize: '12px', color: 'var(--text-muted)' }}>
+              No study sessions logged yet. Finish a 25-minute focus block to record your first session! 📚
             </div>
-          ))}
+          ) : (
+            mySessions.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  background: 'var(--color-cream-light)',
+                  border: '1px solid var(--border-soft)',
+                  borderRadius: '10px',
+                  padding: '10px 12px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: '700', fontSize: '12px', color: 'var(--color-espresso-brown)' }}>
+                    {item.subject}
+                  </div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                    {new Date(item.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • Completed
+                  </div>
+                </div>
+                <span className="badge-tag" style={{ background: '#E8F5E9', color: '#2E7D32' }}>
+                  +{item.durationMinutes}m
+                </span>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

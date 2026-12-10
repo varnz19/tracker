@@ -41,7 +41,7 @@ export function BottomDock({ onOpenCatCreator }) {
     { id: 'decor', label: 'Decor', icon: Sparkles },
     { id: 'shop', label: 'Shop', icon: ShoppingBag },
     { id: 'calendar', label: 'Calendar', icon: Calendar },
-    { id: 'insights', label: 'Power BI', icon: BarChart3 },
+    { id: 'insights', label: 'Insights', icon: BarChart3 },
   ];
 
   const handleNavClick = (id) => {

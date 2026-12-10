@@ -1,71 +1,77 @@
-// SAM & VARNZ ♡ PIXEL CAFÉ — Master Constants & Catalog
+// PIXEL CAFÉ — Catalog & Achievement Definitions (Zero Hardcoded User Data)
 
 export const CAT_PRESETS = [
   {
     id: 'cream_puff',
-    name: 'Cream Puff',
-    furColor: '#F9E2AF',
+    name: 'Dewdrop Cream',
+    goalCategory: 'health',
+    furColor: '#B5C99A',
     furPattern: 'tabby',
     eyeColor: '#8DA885',
-    earStyle: 'pointed',
+    earStyle: 'folded',
     tailStyle: 'fluffy',
     expression: 'happy',
-    personality: 'Gentle sweetheart who loves warm strawberry tea',
+    personality: 'Calm wellness companion fueled by hydration and rest',
   },
   {
     id: 'ginger_biscuit',
-    name: 'Ginger Biscuit',
+    name: 'Artisan Ginger',
+    goalCategory: 'productivity',
     furColor: '#E29578',
     furPattern: 'stripes',
     eyeColor: '#F4A261',
-    earStyle: 'folded',
+    earStyle: 'pointed',
     tailStyle: 'fluffy',
     expression: 'content',
-    personality: 'Curious baker who always steals freshly baked scones',
+    personality: 'Focused daily planner keeping every routine warm',
   },
   {
     id: 'earl_grey',
     name: 'Earl Grey',
+    goalCategory: 'personal',
     furColor: '#9FA5B5',
     furPattern: 'solid',
     eyeColor: '#70A9A1',
     earStyle: 'pointed',
     tailStyle: 'bobtail',
-    expression: 'sleepy',
-    personality: 'Dignified bookworm cat curled by the sunny window',
+    expression: 'content',
+    personality: 'Thoughtful reader curled by the quiet window',
   },
   {
     id: 'midnight_velvet',
     name: 'Midnight Velvet',
+    goalCategory: 'finance',
     furColor: '#2B2B36',
     furPattern: 'tuxedo',
     eyeColor: '#F2C94C',
     earStyle: 'pointed',
     tailStyle: 'sleek',
     expression: 'playful',
-    personality: 'Mischievous shadow who plays with dropped espresso spoons',
+    personality: 'Mindful keeper of budgets and rainy-day savings',
   },
   {
     id: 'strawberry_calico',
     name: 'Strawberry Calico',
+    goalCategory: 'personal',
     furColor: '#F7CAD0',
     furPattern: 'calico',
     eyeColor: '#E68385',
     earStyle: 'folded',
     tailStyle: 'fluffy',
     expression: 'happy',
-    personality: 'Cheery barista cat spreading joy and tiny paw prints',
+    personality: 'Gentle mindfulness cat celebrating small daily wins',
   },
   {
     id: 'starlight_lavender',
-    name: 'Starlight Lavender',
+    name: 'Starlight Scholar',
+    goalCategory: 'study',
     furColor: '#CDB4DB',
     furPattern: 'spots',
     eyeColor: '#9D4EDD',
     earStyle: 'round',
     tailStyle: 'star',
     expression: 'playful',
-    personality: 'Mystical celestial kitten born from lofi cosmic tunes',
+    personality: 'Curious study partner thriving on deep focus blocks',
   },
 ];
 
@@ -97,7 +103,7 @@ export const CATALOG_ITEMS = [
     category: 'clothing',
     name: 'Oat Cream Sweater',
     description: 'Chunky warm cable knit sweater for chilly mornings.',
-    costPaws: 35,
+    costPaws: 0,
     rarity: 'common',
     isStarter: true,
   },
@@ -303,7 +309,7 @@ export const CATALOG_ITEMS = [
     category: 'lighting',
     name: 'Hanging Woven Lanterns',
     description: 'Amber incandescent globes that cast a honey glow.',
-    costPaws: 40,
+    costPaws: 0,
     rarity: 'common',
     isStarter: true,
   },
@@ -343,149 +349,9 @@ export const CATALOG_ITEMS = [
     category: 'rug',
     name: 'Braided Paw Print Rug',
     description: 'Soft braided jute carpet shaped like a cat paw.',
-    costPaws: 35,
+    costPaws: 0,
     rarity: 'common',
     isStarter: true,
-  },
-];
-
-export const INITIAL_TASKS = [
-  {
-    id: 'task-1',
-    userId: 'sam-user-id',
-    title: 'Prep morning cinnamon bun dough & coffee beans',
-    description: 'Fresh batch for the café patrons',
-    priority: 'urgent',
-    category: 'productivity',
-    dueDate: new Date().toISOString().split('T')[0],
-    isRecurring: true,
-    recurrencePattern: 'daily',
-    visibility: 'shared',
-    isCompleted: true,
-    completedAt: new Date().toISOString(),
-    pointsAwarded: 15,
-  },
-  {
-    id: 'task-2',
-    userId: 'varnz-user-id',
-    title: 'Water the Monstera and lavender herbs',
-    description: 'Café garden checkup',
-    priority: 'medium',
-    category: 'productivity',
-    dueDate: new Date().toISOString().split('T')[0],
-    isRecurring: false,
-    visibility: 'shared',
-    isCompleted: false,
-    completedAt: null,
-    pointsAwarded: 15,
-  },
-  {
-    id: 'task-3',
-    userId: 'sam-user-id',
-    title: 'Review Chapter 4 Algorithms lecture notes',
-    description: 'Study session for midterm prep',
-    priority: 'medium',
-    category: 'study',
-    dueDate: new Date().toISOString().split('T')[0],
-    isRecurring: false,
-    visibility: 'personal',
-    isCompleted: false,
-    completedAt: null,
-    pointsAwarded: 15,
-  },
-  {
-    id: 'task-4',
-    userId: 'varnz-user-id',
-    title: 'Update monthly spending & savings log',
-    description: 'Keep the cozy finances tidy',
-    priority: 'low',
-    category: 'finance',
-    dueDate: new Date().toISOString().split('T')[0],
-    isRecurring: false,
-    visibility: 'personal',
-    isCompleted: true,
-    completedAt: new Date().toISOString(),
-    pointsAwarded: 15,
-  },
-];
-
-export const INITIAL_HABITS = [
-  {
-    id: 'habit-1',
-    userId: 'sam-user-id',
-    title: 'Morning Hydration (500ml water)',
-    icon: 'Droplets',
-    color: '#70A9A1',
-    targetDaysPerWeek: 7,
-    visibility: 'shared',
-    streakCount: 6,
-    bestStreak: 14,
-  },
-  {
-    id: 'habit-2',
-    userId: 'varnz-user-id',
-    title: '20-Minute Focus Reading',
-    icon: 'BookOpen',
-    color: '#D4A373',
-    targetDaysPerWeek: 5,
-    visibility: 'shared',
-    streakCount: 9,
-    bestStreak: 12,
-  },
-  {
-    id: 'habit-3',
-    userId: 'sam-user-id',
-    title: 'Daily Evening Stretch & Unwind',
-    icon: 'Moon',
-    color: '#B8A7D4',
-    targetDaysPerWeek: 7,
-    visibility: 'personal',
-    streakCount: 4,
-    bestStreak: 8,
-  },
-  {
-    id: 'habit-4',
-    userId: 'varnz-user-id',
-    title: 'Gratitude Reflection & Journal',
-    icon: 'Heart',
-    color: '#E68385',
-    targetDaysPerWeek: 6,
-    visibility: 'personal',
-    streakCount: 5,
-    bestStreak: 10,
-  },
-];
-
-export const INITIAL_SHARED_CHALLENGES = [
-  {
-    id: 'chal-1',
-    title: 'Cozy Book Club: Read 5 Chapters Together',
-    description: 'Sam & Varnz read their favorite fiction books',
-    targetCount: 5,
-    currentCount: 3,
-    rewardPoints: 50,
-    deadline: '2026-10-31',
-    isCompleted: false,
-  },
-  {
-    id: 'chal-2',
-    title: '7-Day Mutual Check-In Streak',
-    description: 'Log into the café together for 7 consecutive days',
-    targetCount: 7,
-    currentCount: 6,
-    rewardPoints: 75,
-    deadline: '2026-10-18',
-    isCompleted: false,
-  },
-  {
-    id: 'chal-3',
-    title: 'Café Renovation: Unlock 5 Decor Items',
-    description: 'Furnish our shared pixel sanctuary with cute pieces',
-    targetCount: 5,
-    currentCount: 4,
-    rewardPoints: 100,
-    deadline: '2026-11-01',
-    isCompleted: false,
   },
 ];
 
@@ -535,25 +401,71 @@ export const ACHIEVEMENTS = [
   {
     key: 'twin_paws',
     title: 'Inseparable Duo',
-    description: 'Completed a shared challenge together with your bestie.',
+    description: 'Completed a shared challenge together with your partner.',
     icon: 'HeartHandshake',
     rewardPaws: 80,
   },
   {
     key: 'savings_piggy',
     title: 'Thrifty Purrse',
-    description: 'Logged a no-spend day towards savings.',
+    description: 'Logged a savings deposit or no-spend milestone.',
     icon: 'PiggyBank',
     rewardPaws: 20,
   },
 ];
 
-export const CUTE_CAT_DIALOGUES = [
-  { speaker: 'Sam\'s Cat', text: '“Welcome to our café! The cinnamon buns just came out of the oven! ♡”' },
-  { speaker: 'Varnz\'s Cat', text: '“Purrrrr... did you remember to drink some water today? I am watching you! 🐾”' },
-  { speaker: 'Sam\'s Cat', text: '“Sam and Varnz make the best team in the whole pixel universe!”' },
-  { speaker: 'Varnz\'s Cat', text: '“*taps counter* One warm oat latte with extra honey coming right up!”' },
-  { speaker: 'Both Cats', text: '“Another cozy day together! Let’s crush those habits and earn some paw points! ✨”' },
-  { speaker: 'Sam\'s Cat', text: '“I hid a tiny star behind the bookshelf! Hope you find something wonderful today!”' },
-  { speaker: 'Varnz\'s Cat', text: '“*nuzzles your hand* Your hard work is paying off so beautifully, bean!”' },
-];
+/**
+ * Generates cozy café dialogues dynamically from real resident names, cat names, and tracked progress.
+ */
+export function buildCatDialogues({
+  currentUser,
+  partnerUser,
+  currentCat,
+  partnerCat,
+  habitsCount = 0,
+  completedTasksCount = 0,
+  highestStreak = 0,
+}) {
+  const myCatName = currentCat?.name || 'Your Cat';
+  const myName = currentUser?.name || 'Friend';
+  const lines = [
+    {
+      speaker: myCatName,
+      text: `“Welcome back, ${myName}! ${
+        currentCat?.goalMotto
+          ? `Let’s stay close to our goal: ${currentCat.goalMotto}! ♡`
+          : 'Ready to track today’s habits together? ♡'
+      }”`,
+    },
+    {
+      speaker: myCatName,
+      text:
+        habitsCount > 0
+          ? `“You are tracking ${habitsCount} habit${habitsCount > 1 ? 's' : ''}${
+              highestStreak > 0 ? ` with a ${highestStreak}-day streak` : ''
+            }! Keep purring along! 🐾”`
+          : '“Add a daily habit in Trackers to help me grow and unlock new styles! 🌱”',
+    },
+    {
+      speaker: myCatName,
+      text:
+        completedTasksCount > 0
+          ? `“${completedTasksCount} task${completedTasksCount > 1 ? 's' : ''} checked off already — warm oat latte coming right up! ☕”`
+          : '“Check off a task or sip some water whenever you’re ready for Paw Points! ✨”',
+    },
+  ];
+
+  if (partnerUser && partnerCat) {
+    lines.push({
+      speaker: partnerCat.name || `${partnerUser.name}'s Cat`,
+      text: `“Purrrr... ${partnerUser.name} and ${myName} make the coziest café duo! 💕”`,
+    });
+  } else {
+    lines.push({
+      speaker: myCatName,
+      text: '“Share your invite code from the Shared tab when your partner signs in with Google! 🏡”',
+    });
+  }
+
+  return lines;
+}

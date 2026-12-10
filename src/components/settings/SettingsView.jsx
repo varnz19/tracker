@@ -1,39 +1,32 @@
-import React, { useState } from 'react';
-import { Settings, User, Volume2, VolumeX, Shield, RotateCcw, Check } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export function SettingsView({ onOpenSupabaseModal }) {
   const {
     currentUser,
+    partnerUser,
     soundEnabled,
     setSoundEnabled,
     state,
-    setState,
+    updateSpaceName,
+    signOut,
     playSound,
   } = useApp();
 
   const [saved, setSaved] = useState(false);
   const [spaceName, setSpaceName] = useState(state.space.name);
 
-  const handleSave = (e) => {
+  useEffect(() => {
+    setSpaceName(state.space.name);
+  }, [state.space.name]);
+
+  const handleSave = async (e) => {
     e.preventDefault();
     playSound('playSuccess');
-    setState((prev) => ({
-      ...prev,
-      space: {
-        ...prev.space,
-        name: spaceName,
-      },
-    }));
+    await updateSpaceName(spaceName.trim() || 'Our Cozy Pixel Café');
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-  };
-
-  const handleResetData = () => {
-    if (window.confirm('Reset all demo state to fresh default values?')) {
-      localStorage.removeItem('sam_varnz_pixel_cafe_state_v1');
-      window.location.reload();
-    }
   };
 
   return (
@@ -41,7 +34,7 @@ export function SettingsView({ onOpenSupabaseModal }) {
       <div className="pixel-card">
         <div className="pixel-card-header">
           <div className="pixel-card-title">
-            <span>⚙️</span> Café Preferences &amp; Profile
+            <span>⚙️</span> Café Preferences &amp; Google Account
           </div>
         </div>
 
@@ -58,13 +51,19 @@ export function SettingsView({ onOpenSupabaseModal }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Current Active Profile</label>
-            <div style={{ padding: '10px 14px', background: 'var(--color-cream-light)', borderRadius: '10px', border: '1px solid var(--border-soft)', fontSize: '13px' }}>
-              <strong>{currentUser.name}</strong> ({currentUser.role})
+            <label className="form-label">Verified Google Account</label>
+            <div style={{ padding: '10px 14px', background: 'var(--color-cream-light)', borderRadius: '10px', border: '1px solid var(--border-soft)', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <ShieldCheck size={15} color="#2E7D32" />
+                <strong>{currentUser.name}</strong> ({currentUser.email})
+              </span>
+              <span className="badge-tag shared">{state.members.length} / 2 Seats Filled</span>
             </div>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              Use the top-right pill switcher anytime to switch between Sam and Varnz.
-            </span>
+            {partnerUser && (
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Partner account: {partnerUser.name} ({partnerUser.email})
+              </span>
+            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderTop: '1px dashed var(--border-soft)' }}>
@@ -97,28 +96,28 @@ export function SettingsView({ onOpenSupabaseModal }) {
         </form>
       </div>
 
-      {/* Supabase & Privacy Card */}
+      {/* Backend & Privacy Card */}
       <div className="pixel-card">
         <div className="pixel-card-header">
           <div className="pixel-card-title">
-            <span>🛡️</span> Data Privacy &amp; Supabase Backend
+            <span>🛡️</span> Data Privacy &amp; Render Backend
           </div>
         </div>
 
         <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '14px' }}>
-          This app enforces Row Level Security (RLS). Health and private notes are restricted strictly to the user, while tasks and habits marked as "Shared" synchronize between Sam and Varnz.
+          Strictly restricted to 2 verified accounts. Health, finance, and personal journal logs are stored privately per user on the backend.
         </p>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button className="btn-pixel-secondary" onClick={onOpenSupabaseModal}>
-            View Supabase Setup &amp; Migration SQL
+            View Render Backend &amp; Google Setup
           </button>
           <button
             className="btn-pixel-secondary"
-            onClick={handleResetData}
+            onClick={signOut}
             style={{ color: '#D90429' }}
           >
-            <RotateCcw size={14} /> Reset Local Data
+            <LogOut size={14} /> Sign Out
           </button>
         </div>
       </div>

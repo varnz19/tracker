@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: pixel-cafe-tracker
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: ALLOW_DEMO_MODE
+        value: "false"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: ALLOWED_GOOGLE_EMAILS
+        sync: false
+      - key: DB_PATH
+        value: ./server/data/pixel-cafe.sqlite

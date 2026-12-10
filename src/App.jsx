@@ -4,6 +4,8 @@ import { BottomDock } from './components/layout/BottomDock';
 import { TopHeader } from './components/layout/TopHeader';
 import { QuickAddModal } from './components/layout/QuickAddModal';
 import { SupabaseStatusModal } from './components/auth/SupabaseStatusModal';
+import { LoginGate } from './components/auth/LoginGate';
+import { OnboardingModal } from './components/auth/OnboardingModal';
 import { CatCreatorModal } from './components/wardrobe/CatCreatorModal';
 
 // Views
@@ -29,10 +31,49 @@ import './styles/calendar.css';
 import './styles/modals.css';
 
 function MainApp() {
-  const { activeTab } = useApp();
+  const {
+    activeTab,
+    authLoading,
+    dataLoading,
+    isAuthorized,
+    needsOnboarding,
+  } = useApp();
+
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState(false);
   const [isCatCreatorOpen, setIsCatCreatorOpen] = useState(false);
+
+  if (authLoading || dataLoading) {
+    return (
+      <div
+        className="app-layout"
+        style={{ alignItems: 'center', justifyContent: 'center', padding: '24px' }}
+      >
+        <div className="pixel-card" style={{ padding: '28px 36px', textAlign: 'center' }}>
+          <div style={{ fontSize: '32px', marginBottom: '8px' }}>☕🐾</div>
+          <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '16px', color: 'var(--color-espresso-brown)' }}>
+            Brewing your Pixel Café...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthorized) {
+    return (
+      <>
+        <LoginGate onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)} />
+        <SupabaseStatusModal
+          isOpen={isSupabaseModalOpen}
+          onClose={() => setIsSupabaseModalOpen(false)}
+        />
+      </>
+    );
+  }
+
+  if (needsOnboarding) {
+    return <OnboardingModal />;
+  }
 
   return (
     <div className="app-layout">

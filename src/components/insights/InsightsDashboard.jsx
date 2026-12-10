@@ -1,76 +1,173 @@
-import React, { useState } from 'react';
-import {
-  BarChart3,
-  TrendingUp,
-  Download,
-  Filter,
-  CheckCircle2,
-  Calendar,
-  Sparkles,
-  Heart,
-  Droplet,
-  Moon,
-  Clock,
-  Award,
-} from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Download, Filter, BarChart3 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { calculateCompletionRate } from '../../lib/trackerCalculations';
+import { calculateCompletionRate, getLocalDateString } from '../../lib/trackerCalculations';
 
 export function InsightsDashboard() {
-  const { state, currentUser, peerUser, playSound } = useApp();
+  const { state, currentUser, partnerUser, playSound } = useApp();
 
-  // Slicer States
   const [timeHorizon, setTimeHorizon] = useState('7d'); // '7d' | '30d' | 'all'
-  const [entityFilter, setEntityFilter] = useState('combined'); // 'combined' | 'sam' | 'varnz'
+  const [entityFilter, setEntityFilter] = useState('combined'); // 'combined' | 'me' | 'partner'
   const [hoveredPoint, setHoveredPoint] = useState(null);
 
-  // Real calculations based on current state
-  const totalTasks = state.tasks.length;
-  const completedTasks = state.tasks.filter((t) => t.isCompleted).length;
-  const taskRate = calculateCompletionRate(state.tasks);
+  const horizonDays = timeHorizon === '7d' ? 7 : timeHorizon === '30d' ? 30 : null;
+  const cutoffDateStr = useMemo(() => {
+    if (!horizonDays) return null;
+    const d = new Date();
+    d.setDate(d.getDate() - (horizonDays - 1));
+    return getLocalDateString(d);
+  }, [horizonDays]);
 
-  const samCompleted = state.tasks.filter((t) => t.userId === 'sam-user-id' && t.isCompleted).length;
-  const varnzCompleted = state.tasks.filter((t) => t.userId === 'varnz-user-id' && t.isCompleted).length;
+  const matchesEntity = React.useCallback(
+    (userId) => {
+      if (entityFilter === 'me') return userId === currentUser.id;
+      if (entityFilter === 'partner') return partnerUser ? userId === partnerUser.id : false;
+      return true;
+    },
+    [entityFilter, currentUser.id, partnerUser]
+  );
 
-  const totalHabits = state.habits.length;
-  const totalHabitCompletions = state.habitCompletions.length;
-  const habitRate = totalHabits > 0 ? Math.min(100, Math.round((totalHabitCompletions / (totalHabits * 7)) * 100)) : 85;
+  // Filtered Tasks & Habits
+  const filteredTasks = state.tasks.filter((t) => {
+    if (!matchesEntity(t.userId)) return false;
+    if (!cutoffDateStr || !t.dueDate) return true;
+    return t.dueDate >= cutoffDateStr;
+  });
 
-  const waterGlasses = state.healthLog?.waterGlasses || 5;
+  const totalTasks = filteredTasks.length;
+  const completedTasks = filteredTasks.filter((t) => t.isCompleted).length;
+  const taskRate = calculateCompletionRate(filteredTasks);
+
+  const filteredHabits = state.habits.filter((h) => matchesEntity(h.userId));
+  const filteredCompletions = state.habitCompletions.filter((c) => {
+    if (!matchesEntity(c.userId)) return false;
+    if (!cutoffDateStr) return true;
+    return c.date >= cutoffDateStr;
+  });
+
+  const windowDaysCount = horizonDays || 30;
+  const habitRate =
+    filteredHabits.length > 0
+      ? Math.min(100, Math.round((filteredCompletions.length / (filteredHabits.length * windowDaysCount)) * 100))
+      : 0;
+
+  // Hydration & Finance (private to currentUser)
+  const waterGlasses = state.healthLog?.waterGlasses || 0;
   const hydrationRate = Math.round((waterGlasses / 8) * 100);
 
-  const spent = state.financeLog?.spent || 14.5;
-  const budget = state.financeLog?.budget || 50;
-  const budgetBurnPct = Math.round((spent / budget) * 100);
+  const spent = state.financeLog?.spent || 0;
+  const budget = state.financeLog?.budget || 0;
+  const budgetBurnPct = budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0;
 
-  const savingsCurrent = state.financeLog?.savingsCurrent || 320;
-  const savingsGoal = state.financeLog?.savingsGoal || 500;
-  const savingsPct = Math.round((savingsCurrent / savingsGoal) * 100);
+  const savingsCurrent = state.financeLog?.savingsCurrent || 0;
+  const savingsGoal = state.financeLog?.savingsGoal || 0;
+  const savingsPct = savingsGoal > 0 ? Math.min(100, Math.round((savingsCurrent / savingsGoal) * 100)) : 0;
 
-  // Time Series Trend Data (Past 7 Days)
-  const trendDays = [
-    { day: 'Mon', completed: 3, target: 4, label: 'Mon: 3 Completed (Target: 4)' },
-    { day: 'Tue', completed: 4, target: 4, label: 'Tue: 4 Completed (Target: 4)' },
-    { day: 'Wed', completed: 5, target: 4, label: 'Wed: 5 Completed (Target: 4)' },
-    { day: 'Thu', completed: 3, target: 4, label: 'Thu: 3 Completed (Target: 4)' },
-    { day: 'Fri', completed: 6, target: 4, label: 'Fri: 6 Completed (Target: 4)' },
-    { day: 'Sat', completed: 5, target: 4, label: 'Sat: 5 Completed (Target: 4)' },
-    { day: 'Sun', completed: completedTasks + 2, target: 4, label: `Sun: ${completedTasks + 2} Completed (Target: 4)` },
-  ];
+  // Real Duo Synergy: completion percentage across shared items
+  const sharedTasks = state.tasks.filter((t) => t.visibility === 'shared');
+  const sharedTasksDone = sharedTasks.filter((t) => t.isCompleted).length;
+  const sharedChallengesTotal = state.sharedChallenges.length;
+  const sharedChallengesDone = state.sharedChallenges.filter((c) => c.isCompleted).length;
+  const totalSharedItems = sharedTasks.length + sharedChallengesTotal;
+  const synergyPct =
+    totalSharedItems > 0
+      ? Math.round(((sharedTasksDone + sharedChallengesDone) / totalSharedItems) * 100)
+      : 0;
 
-  // Subject focus breakdown
-  const subjectHours = [
-    { subject: 'Algorithms & CS', hours: 4.5, pct: 42, color: '#D4A373' },
-    { subject: 'UI/UX Design', hours: 3.0, pct: 28, color: '#E68385' },
-    { subject: 'Literature & Books', hours: 2.0, pct: 19, color: '#8DA885' },
-    { subject: 'General Revision', hours: 1.2, pct: 11, color: '#98C1D9' },
-  ];
+  // Real Daily Completion Trend (Past 7 days)
+  const dailyTarget = Math.max(1, filteredHabits.length);
+  const trendSeries = useMemo(() => {
+    const today = new Date();
+    return Array.from({ length: 7 }).map((_, i) => {
+      const d = new Date(today);
+      d.setDate(today.getDate() - (6 - i));
+      const dateStr = getLocalDateString(d);
+      const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short' });
 
-  // Export JSON/CSV for Power BI Desktop
+      const habitsOnDay = state.habitCompletions.filter(
+        (c) => c.date === dateStr && matchesEntity(c.userId)
+      ).length;
+      const tasksOnDay = state.tasks.filter(
+        (t) =>
+          t.isCompleted &&
+          matchesEntity(t.userId) &&
+          (t.completedAt ? getLocalDateString(new Date(t.completedAt)) === dateStr : t.dueDate === dateStr)
+      ).length;
+
+      const completed = habitsOnDay + tasksOnDay;
+      return {
+        dateStr,
+        day: dayLabel,
+        completed,
+        target: dailyTarget,
+        label: `${dayLabel} (${dateStr}): ${completed} completed (Goal: ${dailyTarget})`,
+      };
+    });
+  }, [state.habitCompletions, state.tasks, entityFilter, dailyTarget, currentUser.id, partnerUser]);
+
+  const maxTrendVal = Math.max(dailyTarget, ...trendSeries.map((pt) => pt.completed), 4);
+  const chartPoints = trendSeries.map((pt, idx) => {
+    const x = 40 + idx * 68;
+    const y = 160 - (pt.completed / maxTrendVal) * 120;
+    return { ...pt, x, y: Math.round(y) };
+  });
+  const targetLineY = Math.round(160 - (dailyTarget / maxTrendVal) * 120);
+  const polylineStr = chartPoints.map((p) => `${p.x},${p.y}`).join(' ');
+  const areaPolygonStr = `40,165 ${polylineStr} ${chartPoints[chartPoints.length - 1].x},165`;
+
+  // Real Study Focus Aggregation from studySessions
+  const studyBreakdown = useMemo(() => {
+    const relevantSessions = state.studySessions.filter((s) => {
+      if (!matchesEntity(s.userId)) return false;
+      if (!cutoffDateStr || !s.completedAt) return true;
+      return getLocalDateString(new Date(s.completedAt)) >= cutoffDateStr;
+    });
+
+    const totals = {};
+    let grandMinutes = 0;
+    for (const s of relevantSessions) {
+      const mins = s.durationMinutes || 25;
+      totals[s.subject] = (totals[s.subject] || 0) + mins;
+      grandMinutes += mins;
+    }
+
+    const palette = ['#D4A373', '#E68385', '#8DA885', '#98C1D9', '#B8A7D4'];
+    const items = Object.entries(totals)
+      .sort((a, b) => b[1] - a[1])
+      .map(([subject, mins], idx) => ({
+        subject,
+        hours: Number((mins / 60).toFixed(1)),
+        mins,
+        pct: grandMinutes > 0 ? Math.round((mins / grandMinutes) * 100) : 0,
+        color: palette[idx % palette.length],
+      }));
+
+    return { items, totalHours: (grandMinutes / 60).toFixed(1), totalMins: grandMinutes };
+  }, [state.studySessions, matchesEntity, cutoffDateStr]);
+
+  // Real per-partner comparison metrics
+  const myTasksDone = state.tasks.filter((t) => t.userId === currentUser.id && t.isCompleted).length;
+  const myHabitsDone = state.habitCompletions.filter((c) => c.userId === currentUser.id).length;
+  const myStudyMins = state.studySessions
+    .filter((s) => s.userId === currentUser.id)
+    .reduce((sum, s) => sum + (s.durationMinutes || 25), 0);
+
+  const partnerTasksDone = partnerUser
+    ? state.tasks.filter((t) => t.userId === partnerUser.id && t.isCompleted).length
+    : 0;
+  const partnerHabitsDone = partnerUser
+    ? state.habitCompletions.filter((c) => c.userId === partnerUser.id).length
+    : 0;
+  const partnerStudyMins = partnerUser
+    ? state.studySessions
+        .filter((s) => s.userId === partnerUser.id)
+        .reduce((sum, s) => sum + (s.durationMinutes || 25), 0)
+    : 0;
+
   const handleExportData = () => {
     playSound('playSuccess');
     const dataset = {
-      report: 'Sam_Varnz_Pixel_Cafe_Intelligence',
+      space: state.space.name,
       exportedAt: new Date().toISOString(),
       kpis: {
         taskCompletionRate: taskRate,
@@ -78,11 +175,12 @@ export function InsightsDashboard() {
         hydrationScore: hydrationRate,
         budgetBurnRate: budgetBurnPct,
         savingsProgress: savingsPct,
-        friendshipSynergyIndex: 94.8,
+        sharedSynergyRate: synergyPct,
       },
       tasks: state.tasks,
       habits: state.habits,
       habitCompletions: state.habitCompletions,
+      studySessions: state.studySessions,
       financeLog: state.financeLog,
       healthLog: state.healthLog,
     };
@@ -91,279 +189,257 @@ export function InsightsDashboard() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `PowerBI_Dataset_Sam_Varnz_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `PixelCafe_Insights_${getLocalDateString()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Power BI Executive Header Bar */}
-      <div
-        style={{
-          background: '#252423',
-          color: '#FFF',
-          borderRadius: '16px',
-          border: '3px solid var(--border-pixel)',
-          boxShadow: 'var(--shadow-pixel)',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Yellow Power BI Accent Stripe */}
-        <div style={{ height: '4px', background: '#F2C811' }} />
-
-        <div style={{ padding: '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+      {/* Cozy Pixel Café Insights Header */}
+      <div className="pixel-card" style={{ background: 'var(--color-cream-light)', padding: '20px 24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            {/* Power BI Icon Badge */}
-            <div style={{ width: '40px', height: '40px', background: '#F2C811', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontWeight: '900', fontSize: '20px', boxShadow: '0 2px 6px rgba(0,0,0,0.3)' }}>
-              📊
+            <div
+              style={{
+                width: '44px',
+                height: '44px',
+                background: 'var(--color-strawberry-soft)',
+                border: '2px solid var(--border-pixel)',
+                borderRadius: '12px',
+                boxShadow: 'var(--shadow-pixel-sm)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--color-espresso-brown)',
+              }}
+            >
+              <BarChart3 size={22} />
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '18px', color: '#F2C811', fontWeight: '800' }}>
-                  Power BI Analytics &amp; Performance
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '20px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
+                  Café Insights &amp; Habit Analytics
                 </span>
-                <span style={{ fontSize: '11px', background: 'rgba(255,255,255,0.15)', padding: '2px 8px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Live Stats
-                </span>
+                <span className="badge-tag shared">Live Data</span>
               </div>
-              <div style={{ fontSize: '12px', color: '#CCC', marginTop: '2px' }}>
-                Sam &amp; Varnz ♡ Executive Life Intelligence &amp; Performance Matrix
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                {state.space.name} • Real-time reflection of your tracked habits, tasks, study, and goals
               </div>
             </div>
           </div>
 
           <button
             onClick={handleExportData}
-            className="btn-pixel-primary"
-            style={{ background: '#F2C811', color: '#000', borderColor: '#000', fontSize: '12px', padding: '8px 14px', fontWeight: '700' }}
-            title="Export data file for Power BI Desktop"
+            className="btn-pixel-secondary"
+            style={{ fontSize: '12px', padding: '8px 14px' }}
           >
             <Download size={14} />
-            <span>Export for Power BI</span>
+            <span>Export Café JSON</span>
           </button>
         </div>
 
-        {/* Multi-Dimensional Power BI Slicers Bar */}
-        <div style={{ background: '#1E1E1E', padding: '10px 24px', borderTop: '1px solid #333', display: 'flex', gap: '18px', flexWrap: 'wrap', alignItems: 'center', fontSize: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#AAA' }}>
-            <Filter size={13} /> Slicers:
+        {/* Cozy Filter Slicers Bar */}
+        <div
+          style={{
+            marginTop: '16px',
+            paddingTop: '14px',
+            borderTop: '2px dashed var(--border-soft)',
+            display: 'flex',
+            gap: '16px',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            fontSize: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontWeight: '700' }}>
+            <Filter size={13} /> Filters:
           </div>
 
-          {/* Time Slicer */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ color: '#888' }}>Horizon:</span>
-            {['7d', '30d', 'all'].map((t) => (
-              <button
-                key={t}
-                onClick={() => setTimeHorizon(t)}
-                style={{
-                  background: timeHorizon === t ? '#F2C811' : 'transparent',
-                  color: timeHorizon === t ? '#000' : '#CCC',
-                  border: '1px solid #444',
-                  borderRadius: '6px',
-                  padding: '3px 10px',
-                  fontWeight: timeHorizon === t ? '800' : '500',
-                  fontSize: '11px',
-                  cursor: 'pointer',
-                }}
-              >
-                {t === '7d' ? 'Last 7 Days' : t === '30d' ? 'Last 30 Days' : 'All Time'}
-              </button>
-            ))}
-          </div>
-
-          {/* Entity Slicer */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ color: '#888' }}>Entity:</span>
+          <div className="user-switch-pill">
             {[
-              { id: 'combined', label: 'Mutual Synergy (Both)' },
-              { id: 'sam', label: "Sam's Focus" },
-              { id: 'varnz', label: "Varnz's Focus" },
-            ].map((ent) => (
+              { id: '7d', label: '7 Days' },
+              { id: '30d', label: '30 Days' },
+              { id: 'all', label: 'All Time' },
+            ].map((t) => (
               <button
-                key={ent.id}
-                onClick={() => setEntityFilter(ent.id)}
-                style={{
-                  background: entityFilter === ent.id ? '#F2C811' : 'transparent',
-                  color: entityFilter === ent.id ? '#000' : '#CCC',
-                  border: '1px solid #444',
-                  borderRadius: '6px',
-                  padding: '3px 10px',
-                  fontWeight: entityFilter === ent.id ? '800' : '500',
-                  fontSize: '11px',
-                  cursor: 'pointer',
-                }}
+                key={t.id}
+                onClick={() => setTimeHorizon(t.id)}
+                className={`user-switch-btn ${timeHorizon === t.id ? 'active' : ''}`}
+                style={{ fontSize: '11px' }}
               >
-                {ent.label}
+                {t.label}
               </button>
             ))}
+          </div>
+
+          <div className="user-switch-pill">
+            <button
+              onClick={() => setEntityFilter('combined')}
+              className={`user-switch-btn ${entityFilter === 'combined' ? 'active' : ''}`}
+              style={{ fontSize: '11px' }}
+            >
+              Both Partners
+            </button>
+            <button
+              onClick={() => setEntityFilter('me')}
+              className={`user-switch-btn ${entityFilter === 'me' ? 'active' : ''}`}
+              style={{ fontSize: '11px' }}
+            >
+              {currentUser.name}
+            </button>
+            {partnerUser && (
+              <button
+                onClick={() => setEntityFilter('partner')}
+                className={`user-switch-btn ${entityFilter === 'partner' ? 'active' : ''}`}
+                style={{ fontSize: '11px' }}
+              >
+                {partnerUser.name}
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Executive KPI Scorecards */}
+      {/* KPI Scorecards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-        {/* KPI 1: Habit Adherence */}
-        <div className="pixel-card" style={{ borderLeft: '6px solid #2E7D32' }}>
+        <div className="pixel-card" style={{ borderLeft: '6px solid var(--color-sage-green)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Habit Adherence Rate
+              Habit Adherence
             </span>
-            <span style={{ fontSize: '10px', background: '#E8F5E9', color: '#2E7D32', fontWeight: '800', padding: '2px 6px', borderRadius: '4px' }}>
-              ▲ +14.2% MoM
+            <span className="badge-tag shared" style={{ fontSize: '10px' }}>
+              {filteredHabits.length} Active
             </span>
           </div>
           <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '28px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
             {habitRate}%
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Target: <strong>80.0%</strong> (Exceeding +{Math.max(0, habitRate - 80)}%)
+            <strong>{filteredCompletions.length}</strong> check-ins logged
           </div>
         </div>
 
-        {/* KPI 2: Task Throughput */}
         <div className="pixel-card" style={{ borderLeft: '6px solid var(--color-strawberry-pink)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Task Velocity Rate
+              Task Completion
             </span>
-            <span style={{ fontSize: '10px', background: '#FCE4EC', color: '#C2185B', fontWeight: '800', padding: '2px 6px', borderRadius: '4px' }}>
-              ▲ +18.0% WoW
+            <span className="badge-tag" style={{ background: '#FCE4EC', color: '#C2185B', fontSize: '10px' }}>
+              To-Dos
             </span>
           </div>
           <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '28px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
             {taskRate}%
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Completed: <strong>{completedTasks} / {totalTasks}</strong> tasks logged
+            <strong>{completedTasks} / {totalTasks}</strong> tasks done
           </div>
         </div>
 
-        {/* KPI 3: Hydration Compliance */}
-        <div className="pixel-card" style={{ borderLeft: '6px solid #0284C7' }}>
+        <div className="pixel-card" style={{ borderLeft: '6px solid var(--color-sky-blue)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Hydration Compliance
+              Hydration Today
             </span>
-            <span style={{ fontSize: '10px', background: '#E0F2FE', color: '#0369A1', fontWeight: '800', padding: '2px 6px', borderRadius: '4px' }}>
-              Optimal Flow
+            <span className="badge-tag" style={{ background: '#E0F2FE', color: '#0369A1', fontSize: '10px' }}>
+              💧 {waterGlasses * 250} ml
             </span>
           </div>
-          <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '28px', color: '#0284C7', fontWeight: '800' }}>
+          <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '28px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
             {hydrationRate}%
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Logged: <strong>{waterGlasses} / 8</strong> daily glasses (1,750 ml)
+            <strong>{waterGlasses} / 8</strong> glasses logged
           </div>
         </div>
 
-        {/* KPI 4: Fiscal Efficiency */}
-        <div className="pixel-card" style={{ borderLeft: '6px solid #D97706' }}>
+        <div className="pixel-card" style={{ borderLeft: '6px solid var(--color-amber-gold)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Budget Burn Velocity
+              Budget Used Today
             </span>
-            <span style={{ fontSize: '10px', background: '#FEF3C7', color: '#B45309', fontWeight: '800', padding: '2px 6px', borderRadius: '4px' }}>
-              Under Budget ✓
+            <span className="badge-tag" style={{ background: '#FEF3C7', color: '#B45309', fontSize: '10px' }}>
+              {budget > 0 && spent <= budget ? 'On Track ✓' : budget > 0 ? 'Over Cap' : 'Unset'}
             </span>
           </div>
           <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '28px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
             {budgetBurnPct}%
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Spent: <strong>${spent.toFixed(2)}</strong> of ${budget.toFixed(2)} cap
+            <strong>${spent.toFixed(2)}</strong> of ${budget.toFixed(2)} daily cap
           </div>
         </div>
 
-        {/* KPI 5: Friendship Synergy Index */}
-        <div className="pixel-card" style={{ borderLeft: '6px solid #7B1FA2' }}>
+        <div className="pixel-card" style={{ borderLeft: '6px solid var(--color-soft-lavender)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Friendship Synergy Index
+              Shared Synergy
             </span>
-            <span style={{ fontSize: '10px', background: '#F3E5F5', color: '#7B1FA2', fontWeight: '800', padding: '2px 6px', borderRadius: '4px' }}>
-              High Synergy ♡
+            <span className="badge-tag personal" style={{ fontSize: '10px' }}>
+              Duo Goals ♡
             </span>
           </div>
-          <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '28px', color: '#7B1FA2', fontWeight: '800' }}>
-            94.8
+          <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '28px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
+            {synergyPct}%
           </div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Mutual Check-in Continuity: <strong>96.4%</strong>
+            <strong>{sharedTasksDone + sharedChallengesDone} / {totalSharedItems}</strong> shared items done
           </div>
         </div>
       </div>
 
-      {/* Major Power BI Charts Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(340px, 1.6fr) minmax(280px, 1.2fr)', gap: '20px' }}>
-        {/* Chart 1: Time Series Velocity Chart (Actual vs Target Baseline) */}
+      {/* Charts Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        {/* 7-Day Real Activity Chart */}
         <div className="pixel-card">
           <div className="pixel-card-header">
             <div>
               <div className="pixel-card-title">
-                <span>📈</span> Performance Velocity: Daily Completed Items vs Baseline
+                <span>📈</span> Daily Check-Ins vs Habit Goal
               </div>
               <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                Telemetry trend over past 7 reporting cycles
+                Combined habit check-ins &amp; completed tasks over the past 7 days
               </div>
             </div>
             <div style={{ display: 'flex', gap: '8px', fontSize: '11px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ width: '10px', height: '10px', background: '#E68385', borderRadius: '2px' }} /> Actual
+                <span style={{ width: '10px', height: '10px', background: 'var(--color-strawberry-pink)', borderRadius: '2px' }} /> Completed
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ width: '10px', height: '2px', background: '#4A2E18' }} /> Target Baseline
+                <span style={{ width: '10px', height: '2px', background: 'var(--color-espresso-brown)' }} /> Goal ({dailyTarget})
               </span>
             </div>
           </div>
 
-          {/* Vector SVG Multi-Line Chart */}
-          <div style={{ height: '220px', position: 'relative', marginTop: '10px' }}>
-            <svg viewBox="0 0 500 200" width="100%" height="100%" style={{ overflow: 'visible' }}>
-              {/* Grid Lines */}
+          <div style={{ height: '210px', position: 'relative', marginTop: '10px' }}>
+            <svg viewBox="0 0 500 195" width="100%" height="100%" style={{ overflow: 'visible' }}>
               {[40, 80, 120, 160].map((y) => (
-                <line key={y} x1="30" y1={y} x2="480" y2={y} stroke="#EBE0D2" strokeDasharray="3 3" />
+                <line key={y} x1="30" y1={y} x2="470" y2={y} stroke="#EBE0D2" strokeDasharray="3 3" />
               ))}
 
-              {/* Target Baseline (Line at y=100) */}
-              <line x1="30" y1="100" x2="480" y2="100" stroke="#4A2E18" strokeWidth="2" strokeDasharray="4 4" />
-
-              {/* Area fill under curve */}
-              <polygon
-                points="30,190 30,130 100,100 170,70 240,130 310,40 380,70 450,50 450,190"
-                fill="url(#trendGradient)"
-                opacity="0.35"
-              />
+              <line x1="30" y1={targetLineY} x2="470" y2={targetLineY} stroke="#4A2E18" strokeWidth="2" strokeDasharray="4 4" />
 
               <defs>
-                <linearGradient id="trendGradient" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="cafeTrendGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#E68385" />
-                  <stop offset="100%" stopColor="#FFF" stopOpacity="0" />
+                  <stop offset="100%" stopColor="#FDF8F0" stopOpacity="0" />
                 </linearGradient>
               </defs>
 
-              {/* Actual Performance Line */}
+              <polygon points={areaPolygonStr} fill="url(#cafeTrendGrad)" opacity="0.35" />
+
               <polyline
                 fill="none"
                 stroke="#E68385"
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                points="30,130 100,100 170,70 240,130 310,40 380,70 450,50"
+                points={polylineStr}
               />
 
-              {/* Data Points with hover feedback */}
-              {[
-                { x: 30, y: 130, val: 3, day: 'Mon' },
-                { x: 100, y: 100, val: 4, day: 'Tue' },
-                { x: 170, y: 70, val: 5, day: 'Wed' },
-                { x: 240, y: 130, val: 3, day: 'Thu' },
-                { x: 310, y: 40, val: 6, day: 'Fri' },
-                { x: 380, y: 70, val: 5, day: 'Sat' },
-                { x: 450, y: 50, val: completedTasks + 2, day: 'Sun' },
-              ].map((pt, idx) => (
-                <g key={idx}>
+              {chartPoints.map((pt, idx) => (
+                <g key={pt.dateStr}>
                   <circle
                     cx={pt.x}
                     cy={pt.y}
@@ -375,7 +451,7 @@ export function InsightsDashboard() {
                     onMouseEnter={() => setHoveredPoint(idx)}
                     onMouseLeave={() => setHoveredPoint(null)}
                   />
-                  <text x={pt.x} y="185" fontSize="12" textAnchor="middle" fill="#7A5C47" fontWeight="700">
+                  <text x={pt.x} y="185" fontSize="11" textAnchor="middle" fill="#7A5C47" fontWeight="700">
                     {pt.day}
                   </text>
                 </g>
@@ -386,193 +462,202 @@ export function InsightsDashboard() {
               <div
                 style={{
                   position: 'absolute',
-                  top: '10px',
-                  right: '20px',
+                  top: '8px',
+                  right: '12px',
                   background: 'var(--color-espresso-brown)',
                   color: '#FFF',
                   padding: '4px 10px',
-                  borderRadius: '6px',
+                  borderRadius: '8px',
                   fontSize: '11px',
                   fontWeight: '700',
                 }}
               >
-                {trendDays[hoveredPoint].label}
+                {trendSeries[hoveredPoint].label}
               </div>
             )}
           </div>
         </div>
 
-        {/* Chart 2: Power BI Radial Savings & Burn Gauge */}
+        {/* Savings & Budget Cozy Gauge */}
         <div className="pixel-card">
           <div className="pixel-card-header">
             <div>
               <div className="pixel-card-title">
-                <span>🎯</span> Fiscal Efficiency Gauge
+                <span>🐷</span> Savings Goal Progress
               </div>
               <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Budget retention vs Savings target
+                Real progress from Money &amp; Treats tracker
               </div>
             </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px 0' }}>
-            {/* SVG Radial Speedometer Gauge */}
-            <svg viewBox="0 0 200 130" width="180" height="110">
+            <svg viewBox="0 0 200 130" width="190" height="115">
               <path
                 d="M 25 110 A 75 75 0 0 1 175 110"
                 fill="none"
-                stroke="#E6D2BD"
+                stroke="#F1E4D4"
                 strokeWidth="18"
                 strokeLinecap="round"
               />
               <path
                 d="M 25 110 A 75 75 0 0 1 175 110"
                 fill="none"
-                stroke="url(#gaugeGrad)"
+                stroke="url(#cafeGaugeGrad)"
                 strokeWidth="18"
                 strokeLinecap="round"
                 strokeDasharray="235"
                 strokeDashoffset={235 - (235 * savingsPct) / 100}
               />
               <defs>
-                <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                <linearGradient id="cafeGaugeGrad" x1="0" y1="0" x2="1" y2="0">
                   <stop offset="0%" stopColor="#8DA885" />
-                  <stop offset="100%" stopColor="#2E7D32" />
+                  <stop offset="100%" stopColor="#E68385" />
                 </linearGradient>
               </defs>
-              <text x="100" y="96" fontSize="26" fontWeight="800" textAnchor="middle" fill="#2C1A0D" fontFamily="var(--font-pixel-heading)">
+              <text x="100" y="96" fontSize="26" fontWeight="800" textAnchor="middle" fill="#4A2E18" fontFamily="var(--font-pixel-heading)">
                 {savingsPct}%
               </text>
               <text x="100" y="112" fontSize="10" textAnchor="middle" fill="#7A5C47" fontWeight="700">
-                SAVINGS TARGET MET
+                {savingsGoal > 0 ? 'OF SAVINGS GOAL' : 'SET A SAVINGS GOAL'}
               </text>
             </svg>
 
             <div style={{ width: '100%', marginTop: '12px', display: 'flex', justifyContent: 'space-between', fontSize: '12px', borderTop: '1px dashed var(--border-soft)', paddingTop: '10px' }}>
               <div>
-                <span style={{ color: 'var(--text-muted)' }}>Saved:</span> <strong>${savingsCurrent}</strong>
+                <span style={{ color: 'var(--text-muted)' }}>Saved:</span> <strong>${savingsCurrent.toFixed(2)}</strong>
               </div>
               <div>
-                <span style={{ color: 'var(--text-muted)' }}>Target:</span> <strong>${savingsGoal}</strong>
+                <span style={{ color: 'var(--text-muted)' }}>Target:</span> <strong>${savingsGoal.toFixed(2)}</strong>
               </div>
               <div>
-                <span style={{ color: 'var(--text-muted)' }}>Daily Spent:</span> <strong style={{ color: '#C62828' }}>${spent}</strong>
+                <span style={{ color: 'var(--text-muted)' }}>Spent:</span> <strong style={{ color: '#B23A48' }}>${spent.toFixed(2)}</strong>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Secondary Visual Matrix: Focus Hours by Subject & Synergy Correlation */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-        {/* Clustered Column: Academic & Study Hours */}
+      {/* Study Breakdown & Partner Comparison */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
         <div className="pixel-card">
           <div className="pixel-card-header">
             <div className="pixel-card-title">
-              <span>📚</span> Focus Volume by Course &amp; Subject
+              <span>📚</span> Focus Time by Subject
             </div>
-            <span className="badge-tag shared">Total 10.7 Hours</span>
+            <span className="badge-tag shared">Total {studyBreakdown.totalHours} hrs</span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '6px' }}>
-            {subjectHours.map((sub) => (
-              <div key={sub.subject}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '700', marginBottom: '3px' }}>
-                  <span>{sub.subject}</span>
-                  <span>{sub.hours} hrs ({sub.pct}%)</span>
+          {studyBreakdown.items.length === 0 ? (
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', padding: '24px 12px' }}>
+              No Pomodoro sessions logged yet. Start a focus timer in <strong>Trackers → Study &amp; Pomodoro</strong>!
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '6px' }}>
+              {studyBreakdown.items.map((sub) => (
+                <div key={sub.subject}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '700', marginBottom: '3px' }}>
+                    <span>{sub.subject}</span>
+                    <span>{sub.mins} mins ({sub.pct}%)</span>
+                  </div>
+                  <div className="progress-bar-track" style={{ height: '12px' }}>
+                    <div
+                      className="progress-bar-fill"
+                      style={{ width: `${sub.pct}%`, background: sub.color }}
+                    />
+                  </div>
                 </div>
-                <div className="progress-bar-track" style={{ height: '12px' }}>
-                  <div
-                    className="progress-bar-fill"
-                    style={{ width: `${sub.pct}%`, background: sub.color }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Friend Synergy Matrix */}
         <div className="pixel-card">
           <div className="pixel-card-header">
             <div className="pixel-card-title">
-              <span>👭</span> Sam &amp; Varnz Synergy Matrix
+              <span>👭</span> Resident Progress Summary
             </div>
-            <span className="badge-tag" style={{ background: '#E8F5E9', color: '#2E7D32' }}>
-              Correlation: 0.94
-            </span>
+            <span className="badge-tag shared">{state.members.length} / 2 Joined</span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '6px' }}>
-            <div style={{ background: '#FFF9F5', padding: '12px', borderRadius: '10px', border: '1px solid var(--border-soft)' }}>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Sam's Completed Items</div>
-              <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '22px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
-                {samCompleted} Tasks
+            <div style={{ background: 'var(--color-cream-light)', padding: '12px', borderRadius: '12px', border: '2px solid var(--border-soft)' }}>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>{currentUser.name}</div>
+              <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '20px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
+                {myTasksDone} Tasks
               </div>
               <div style={{ fontSize: '11px', color: '#2E7D32', marginTop: '4px', fontWeight: '600' }}>
-                +30m Morning Study
+                {myHabitsDone} habit check-ins • {myStudyMins}m focus
               </div>
             </div>
 
-            <div style={{ background: '#F5FAF5', padding: '12px', borderRadius: '10px', border: '1px solid var(--border-soft)' }}>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Varnz's Completed Items</div>
-              <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '22px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
-                {varnzCompleted} Tasks
+            {partnerUser ? (
+              <div style={{ background: '#F5FAF5', padding: '12px', borderRadius: '12px', border: '2px solid var(--border-soft)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '700' }}>{partnerUser.name}</div>
+                <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '20px', color: 'var(--color-espresso-brown)', fontWeight: '800' }}>
+                  {partnerTasksDone} Tasks
+                </div>
+                <div style={{ fontSize: '11px', color: '#2E7D32', marginTop: '4px', fontWeight: '600' }}>
+                  {partnerHabitsDone} habit check-ins • {partnerStudyMins}m focus
+                </div>
               </div>
-              <div style={{ fontSize: '11px', color: '#2E7D32', marginTop: '4px', fontWeight: '600' }}>
-                +25m Focus Reading
+            ) : (
+              <div style={{ background: '#FFF', padding: '12px', borderRadius: '12px', border: '2px dashed var(--border-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                Partner seat open (Invite via Shared tab)
               </div>
-            </div>
-          </div>
-
-          <div style={{ marginTop: '14px', background: 'var(--color-cream-light)', padding: '10px 14px', borderRadius: '10px', fontSize: '12px', color: 'var(--text-muted)' }}>
-            💡 <strong>Synergy Insight:</strong> When Sam logs morning hydration, Varnz completes daily study sessions with an <strong>88% positive co-occurrence rate</strong>.
+            )}
           </div>
         </div>
       </div>
 
-      {/* Habits & Wellness Detailed Scorecard */}
+      {/* Habits & Streaks Scorecard */}
       <div className="pixel-card">
         <div className="pixel-card-header">
           <div className="pixel-card-title">
             <span>✨</span> Habit Performance &amp; Streak Scorecard
           </div>
-          <span className="badge-tag shared">All Routines</span>
+          <span className="badge-tag shared">{filteredHabits.length} Tracked</span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
-          {state.habits.map((h) => (
-            <div
-              key={h.id}
-              style={{
-                background: 'var(--color-cream-light)',
-                border: '2px solid var(--border-soft)',
-                borderRadius: '12px',
-                padding: '12px 14px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: '700', fontSize: '13px', color: 'var(--color-espresso-brown)' }}>
-                  {h.title}
+        {filteredHabits.length === 0 ? (
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', padding: '18px' }}>
+            No habits tracked yet. Add a habit to see streak analytics here! 🌱
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+            {filteredHabits.map((h) => (
+              <div
+                key={h.id}
+                style={{
+                  background: 'var(--color-cream-light)',
+                  border: '2px solid var(--border-soft)',
+                  borderRadius: '12px',
+                  padding: '12px 14px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: '700', fontSize: '13px', color: 'var(--color-espresso-brown)' }}>
+                    {h.title}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    Target: {h.targetDaysPerWeek} days/week
+                  </div>
                 </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  Target: {h.targetDaysPerWeek} days/week
+                <div style={{ textAlign: 'right' }}>
+                  <span className="habit-streak-badge">
+                    🔥 {h.streakCount}d
+                  </span>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Best: {h.bestStreak}d
+                  </div>
                 </div>
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <span className="habit-streak-badge">
-                  🔥 {h.streakCount}d
-                </span>
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  Best: {h.bestStreak}d
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
