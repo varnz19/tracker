@@ -13,7 +13,7 @@ export function CalendarView() {
 
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
+    'July', 'August', 'September', 'November', 'December'
   ];
 
   const firstDay = new Date(year, month, 1).getDay();
