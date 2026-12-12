@@ -10,7 +10,7 @@ function createEmptyState() {
   return {
     space: {
       id: null,
-      name: 'Our Cozy Pixel Café',
+      name: 'Café',
       inviteCode: '',
       members: [],
     },

@@ -17,7 +17,7 @@ export function OnboardingModal() {
   // Step 1: Details & Goal
   const [displayName, setDisplayName] = useState(defaultName);
   const [spaceMode, setSpaceMode] = useState('auto'); // auto | join
-  const [spaceName, setSpaceName] = useState('Our Cozy Pixel Café');
+  const [spaceName, setSpaceName] = useState('Café');
   const [inviteCode, setInviteCode] = useState('');
   const [goalCategory, setGoalCategory] = useState('health');
   const [goalTitle, setGoalTitle] = useState('');
@@ -76,7 +76,7 @@ export function OnboardingModal() {
 
     const res = await completeOnboarding({
       displayName: displayName.trim() || defaultName || 'Friend',
-      spaceName: spaceName.trim() || 'Our Cozy Pixel Café',
+      spaceName: spaceName.trim() || 'Café',
       inviteCode: spaceMode === 'join' ? inviteCode.trim() : null,
       catName: catName.trim() || theme.archetype.split(' ')[0],
       initialGoal: {

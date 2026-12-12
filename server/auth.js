@@ -103,7 +103,7 @@ export function assertAllowedTwoUserLogin(email) {
 
   const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM users').get();
   if ((countRow?.cnt || 0) >= 2) {
-    throw new Error('This Pixel Café strictly permits only 2 user accounts and both seats are already taken.');
+    throw new Error('This Café strictly permits only 2 user accounts and both seats are already taken.');
   }
 
   return null;

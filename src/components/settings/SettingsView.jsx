@@ -24,7 +24,7 @@ export function SettingsView({ onOpenSupabaseModal }) {
   const handleSave = async (e) => {
     e.preventDefault();
     playSound('playSuccess');
-    await updateSpaceName(spaceName.trim() || 'Our Cozy Pixel Café');
+    await updateSpaceName(spaceName.trim() || 'Café');
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };

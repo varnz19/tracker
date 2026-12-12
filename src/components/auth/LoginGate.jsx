@@ -113,7 +113,7 @@ export function LoginGate({ onOpenSupabaseModal }) {
               letterSpacing: '-0.02em',
             }}
           >
-            Pixel Café ♡
+            Café
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
             A cozy two-person habit sanctuary.

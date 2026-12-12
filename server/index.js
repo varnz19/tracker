@@ -602,7 +602,7 @@ app.post('/api/onboarding', authMiddleware, (req, res) => {
           'INSERT INTO spaces (id, name, invite_code, owner_id, room_layout_json, created_at) VALUES (?, ?, ?, ?, ?, ?)'
         ).run(
           spaceId,
-          (spaceName || 'Our Cozy Pixel Café').trim(),
+          (spaceName || 'Café').trim(),
           code,
           userId,
           JSON.stringify(DEFAULT_ROOM_LAYOUT),
@@ -705,7 +705,7 @@ app.post('/api/onboarding', authMiddleware, (req, res) => {
 app.patch('/api/space/name', authMiddleware, (req, res) => {
   const spaceId = getUserSpaceId(req.user.id);
   if (!spaceId) return res.status(400).json({ error: 'No café space' });
-  const name = String(req.body?.name || '').trim() || 'Our Cozy Pixel Café';
+  const name = String(req.body?.name || '').trim() || 'Café';
   db.prepare('UPDATE spaces SET name = ? WHERE id = ?').run(name, spaceId);
   res.json({ ok: true, name });
 });
@@ -1256,5 +1256,5 @@ if (fs.existsSync(distDir)) {
 }
 
 app.listen(PORT, () => {
-  console.log(`Pixel Café Render backend running on http://localhost:${PORT}`);
+  console.log(`Café Render backend running on http://localhost:${PORT}`);
 });

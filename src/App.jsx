@@ -51,7 +51,7 @@ function MainApp() {
         <div className="pixel-card" style={{ padding: '28px 36px', textAlign: 'center' }}>
           <div style={{ fontSize: '32px', marginBottom: '8px' }}>☕🐾</div>
           <div style={{ fontFamily: 'var(--font-pixel-heading)', fontSize: '16px', color: 'var(--color-espresso-brown)' }}>
-            Brewing your Pixel Café...
+            Brewing your Café...
           </div>
         </div>
       </div>
